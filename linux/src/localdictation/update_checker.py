@@ -67,7 +67,7 @@ def get_extension_version() -> Optional[int]:
 def _release_order(version: str) -> Tuple[bool, Tuple[int, ...]]:
     """What sorts *version* among Falco's releases. The numbers went back to
     0.x after 2.7, because Falco isn't stable yet: 2.0 to 2.7 are the older
-    releases, and come before every other number, 0.2.8 first."""
+    releases, and come before every other number, 0.3.0 included."""
     # Only the number of a part like "0-beta".
     parts = (re.match(r"\d*", part).group() for part in version.lstrip("v").split("."))
     numbers = tuple(int(part or 0) for part in parts)
