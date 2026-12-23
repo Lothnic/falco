@@ -350,6 +350,31 @@
    "choices": []
   },
   {
+   "section": "general",
+   "key": "window_theme",
+   "label": "Theme",
+   "hint": "How this window looks.",
+   "group": "Window",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "dark",
+   "choices": [
+    {
+     "value": "dark",
+     "label": "Dark"
+    },
+    {
+     "value": "light",
+     "label": "Light"
+    },
+    {
+     "value": "system",
+     "label": "Same as the desktop"
+    }
+   ]
+  },
+  {
    "section": "speech",
    "key": "model",
    "label": "Speech model",

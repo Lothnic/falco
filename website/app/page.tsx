@@ -71,7 +71,7 @@ const capabilities = [
   },
   {
     title: "One window",
-    body: "Your dictations, words, commands and settings together, in light or dark to match your desktop. The dictation key and what Falco is doing stay in view.",
+    body: "Your dictations, words, commands and settings together, dark by default, with a light theme if you prefer it. The dictation key and what Falco is doing stay in view.",
     meta: "New in 0.3",
   },
   {

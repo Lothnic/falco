@@ -133,6 +133,7 @@ VALID_INDICATOR_POSITIONS = {
     "left-center", "right-center",
 }
 
+VALID_WINDOW_THEMES = {"dark", "light", "system"}
 VALID_INDICATOR_SIZES = {"small", "medium", "large"}
 VALID_INDICATOR_STYLES = {"orb", "waveform", "bars", "radial"}
 # Match the desktop accent, or pick a color. An older config's "cyan" mode is
@@ -319,6 +320,8 @@ class Settings:
     # in English: type each word as it's said (live_stream.py), replaced by its
     # phrase's own text at the pause, with or without chunked_dictation
     type_live_words: bool = True
+    # how the dashboard looks: dark, light, or system to follow the desktop
+    window_theme: str = "dark"
     # count words/dictations/speaking time per day (stats.py; numbers only, never text)
     usage_stats: bool = True
     # put back what the user had copied after pasting a dictation (clipboard.ClipboardKeeper,
@@ -411,6 +414,11 @@ def _validation_problems(s: Settings) -> list[tuple[str, str]]:
                          f"Invalid indicator_position '{s.indicator_position}'. "
                          f"Valid options: {', '.join(sorted(VALID_INDICATOR_POSITIONS))}"))
 
+    if s.window_theme.lower() not in VALID_WINDOW_THEMES:
+        problems.append(("window_theme",
+                         f"Invalid window_theme '{s.window_theme}'. "
+                         f"Valid options: {', '.join(sorted(VALID_WINDOW_THEMES))}"))
+
     if s.indicator_size.lower() not in VALID_INDICATOR_SIZES:
         problems.append(("indicator_size",
                          f"Invalid indicator_size '{s.indicator_size}'. "
@@ -463,7 +471,7 @@ def validate_config(s: Settings) -> None:
 
 _CASE_FREE_CHOICES = ("device", "mode", "injection_mode", "indicator_position", "refiner_mode",
                       "refiner_model", "developer_mode", "indicator_size", "indicator_style",
-                      "indicator_color_mode")
+                      "indicator_color_mode", "window_theme")
 
 
 def _migrate_settings(s: Settings) -> Settings:
@@ -972,6 +980,7 @@ LIVE_APPLIED_KEYS = {
     # costing a ten-second model reload.
     "launch_at_login",
     "typing_wpm",          # only the Stats tab uses it
+    "window_theme",
     "auto_check_updates",
     "last_update_check",
     "language_mode",

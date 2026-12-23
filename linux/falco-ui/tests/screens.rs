@@ -6,7 +6,7 @@ use falco_ui::assets::Assets;
 use falco_ui::bridge::Update;
 use falco_ui::model::{Snapshot, now};
 use falco_ui::store::{Editor, Page, Store};
-use falco_ui::{app, theme, window};
+use falco_ui::{app, window};
 use gpui::{AppContext as _, Context, HeadlessAppContext, px, size};
 use gpui_component::{ActiveTheme as _, ThemeMode};
 use std::path::PathBuf;
@@ -86,6 +86,11 @@ fn draw(mode: ThemeMode, tag: &str, width: f32, height: f32) {
         }
         let mut snapshot: Snapshot =
             serde_json::from_str(include_str!("../fixtures/snapshot.json")).unwrap();
+        let theme = snapshot
+            .settings
+            .iter_mut()
+            .find(|f| f.key == "window_theme");
+        theme.unwrap().value = tag.into();
         let age = now() - snapshot.recent[0].at.unwrap() - 120;
         for entry in &mut snapshot.recent {
             entry.at = entry.at.map(|at| at + age);
@@ -103,9 +108,6 @@ fn draw(mode: ThemeMode, tag: &str, width: f32, height: f32) {
                 window::root(store, window, cx)
             })
             .unwrap();
-        // The window took the test desktop's light appearance as it opened.
-        cx.run_until_parked();
-        cx.update(|cx| theme::apply(mode, cx));
         for _ in 0..4 {
             cx.run_until_parked();
             cx.advance_clock(Duration::from_millis(400));

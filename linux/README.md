@@ -20,8 +20,9 @@ development. The dashboard is rebuilt with
 [GPUI](https://github.com/zed-industries/gpui), the recording overlay is new, and
 Falco holds far less memory while it waits. One window holds Dictations,
 Words, Commands and Settings, with your dictation key and Falco's state always in
-view, in light or dark to match the desktop. In Settings, **Appearance** is now
-**Overlay**, and the **Recent** tab is now **Dictations**.
+view. It is dark unless you choose another theme in **Settings → General**. The
+**Appearance** settings are now **Overlay**, and the **Recent** tab is now
+**Dictations**.
 
 [0.3.0 release notes](../docs/releases/v0.3.0.md)
 

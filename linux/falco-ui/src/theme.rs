@@ -89,9 +89,16 @@ pub fn load_fonts(cx: &App) {
     }
 }
 
-/// Follow the desktop's light or dark appearance.
-pub fn follow_desktop(window: &mut Window, cx: &mut App) {
-    apply(ThemeMode::from(window.appearance()), cx);
+/// Use the theme chosen in Settings. Dark until it is known, and by default.
+pub fn follow(choice: &str, window: &Window, cx: &mut App) {
+    let mode = match choice {
+        "light" => ThemeMode::Light,
+        "system" => ThemeMode::from(window.appearance()),
+        _ => ThemeMode::Dark,
+    };
+    if cx.theme().is_dark() != mode.is_dark() {
+        apply(mode, cx);
+    }
 }
 
 pub fn apply(mode: ThemeMode, cx: &mut App) {

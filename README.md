@@ -40,7 +40,7 @@ official Phonon or TuxTalk release.
   with nothing selected. The local AI rewrites the selection or drafts at the
   cursor; existing voice commands keep working.
 - **One window, and a small overlay.** Dictations, words, commands and settings
-  share one window that follows your desktop's light or dark setting. A
+  share one window, dark by default, with a light theme in Settings. A
   sound-responsive overlay shows when the microphone is on. When words aren't
   being typed as you speak, an optional live transcript can appear above it. The
   GTK tray and recording indicator remain the fallback.

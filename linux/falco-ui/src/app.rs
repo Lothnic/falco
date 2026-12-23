@@ -8,7 +8,7 @@ use crate::{theme, window};
 use futures::StreamExt as _;
 use futures::channel::mpsc::unbounded;
 use gpui::{App, AppContext as _, AsyncApp, Entity, QuitMode, WindowHandle};
-use gpui_component::Root;
+use gpui_component::{Root, ThemeMode};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -18,7 +18,7 @@ type OpenWindow = Rc<RefCell<Option<WindowHandle<Root>>>>;
 pub fn prepare(cx: &mut App) {
     gpui_component::init(cx);
     theme::load_fonts(cx);
-    theme::apply(cx.window_appearance().into(), cx);
+    theme::apply(ThemeMode::Dark, cx);
     window::bind_keys(cx);
 }
 
@@ -44,7 +44,6 @@ async fn show(store: &Entity<Store>, current: &OpenWindow, cx: &mut AsyncApp) {
     *current.borrow_mut() = Some(handle);
     let (store, current) = (store.clone(), current.clone());
     let _ = handle.update(cx, |_, window, cx| {
-        theme::follow_desktop(window, cx);
         window.activate_window();
         store.read(cx).set_window_open(true);
         window.on_window_should_close(cx, move |_, cx| {

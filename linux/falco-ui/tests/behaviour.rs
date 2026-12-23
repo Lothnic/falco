@@ -8,7 +8,7 @@ use gpui::{
     AnyWindowHandle, AppContext as _, Entity, KeyDownEvent, KeyUpEvent, Keystroke, PlatformInput,
     TestAppContext,
 };
-use gpui_component::WindowExt as _;
+use gpui_component::{ActiveTheme as _, WindowExt as _};
 use serde_json::{Value, json};
 
 fn snapshot() -> Snapshot {
@@ -259,5 +259,25 @@ fn a_shortcut_is_a_modifier_with_a_letter_or_function_key() {
     assert_eq!(press("shift-f9").as_deref(), Some("Shift+F9"));
     for refused in ["c", "f9", "shift-c", "ctrl-1", "ctrl-enter"] {
         assert_eq!(press(refused), None, "{refused}");
+    }
+}
+
+#[gpui::test]
+async fn the_window_is_dark_unless_another_theme_is_chosen(cx: &mut TestAppContext) {
+    let dark = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update(|cx| cx.theme().is_dark())
+    };
+    // Nothing has been heard from the service yet, and the test desktop is light.
+    let store = cx.update(|cx| cx.new(|_| Store::new(None)));
+    open(&store, cx).await;
+    assert!(dark(cx));
+    poll(&store, cx, |_| {});
+    assert!(dark(cx));
+    for choice in ["light", "system"] {
+        store.update(cx, |s, cx| s.edit("window_theme", choice.into(), cx));
+        assert!(!dark(cx), "{choice}");
+        store.update(cx, |s, cx| s.discard(cx));
+        assert!(dark(cx));
     }
 }

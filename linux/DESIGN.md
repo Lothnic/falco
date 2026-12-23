@@ -25,8 +25,8 @@ warnings, links, charts or decoration.
 | `danger` | `#B3261E` | `#FF8A80` | Errors and deleting |
 | `bar` | `#15171A` | `#2E3135` | The bar floating over the page |
 
-Yellow is `#FFC800` with `#15171A` on it, in both themes. The window follows the
-desktop's light or dark setting; there is no setting of its own.
+Yellow is `#FFC800` with `#15171A` on it, in both themes. The window is dark
+unless Settings → General → Theme says light, or the same as the desktop.
 
 ## Type
 

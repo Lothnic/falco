@@ -210,8 +210,8 @@ impl Dashboard {
                 ),
             );
         }
-        subscriptions.push(cx.observe_window_appearance(window, |_, window, cx| {
-            theme::follow_desktop(window, cx);
+        subscriptions.push(cx.observe_window_appearance(window, |this, window, cx| {
+            this.follow_theme(window, cx);
         }));
 
         let focus = cx.focus_handle();
@@ -285,7 +285,14 @@ impl Dashboard {
         });
     }
 
+    /// An unsaved choice shows too, so it can be judged before it is saved.
+    fn follow_theme(&self, window: &Window, cx: &mut Context<Self>) {
+        let choice = self.store.read(cx).value("window_theme").to_owned();
+        theme::follow(&choice, window, cx);
+    }
+
     fn follow_store(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_theme(window, cx);
         let place = {
             let store = self.store.read(cx);
             (store.page, store.section.clone())

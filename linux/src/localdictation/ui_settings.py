@@ -34,6 +34,9 @@ _FIELDS = {
         ("auto_timeout_enabled", "Free memory when idle", "Unloads the speech model and the local AI after a while without dictation. The next one loads them again.", ""),
         ("auto_timeout_minutes", "Minutes before unloading", "Must be greater than zero.", "auto_timeout_enabled"),
     ),
+    ("general", "Window"): (
+        ("window_theme", "Theme", "How this window looks.", ""),
+    ),
     ("speech", "Recognition"): (
         ("model", "Speech model", "Parakeet for English and 24 European languages. Whisper for Hindi and the rest.", ""),
         ("device", "Runs on", "The CPU works everywhere. Vulkan uses a graphics card; CUDA needs NVIDIA.", ""),
@@ -148,6 +151,7 @@ CHOICES = {
     "refiner_mode": list(config.REFINER_MODES.items()),
     "developer_mode": list(config.DEVELOPER_MODES.items()),
     "injection_mode": [("auto", "Automatic"), ("type", "Type with keyboard"), ("paste", "Clipboard paste")],
+    "window_theme": [("dark", "Dark"), ("light", "Light"), ("system", "Same as the desktop")],
     "indicator_position": [(x, x.replace("-", " ").title()) for x in sorted(config.VALID_INDICATOR_POSITIONS)],
     "indicator_size": [(x, x.title()) for x in ("small", "medium", "large")],
     "indicator_style": [(x, x.title()) for x in sorted(config.VALID_INDICATOR_STYLES)],
