@@ -136,6 +136,8 @@ class TestMappedModel:
         def open_model(path, _options):
             self.opened.append(path)
             return SimpleNamespace(get_outputs=lambda: [])
+        # onnxruntime is not needed to check which files are kept.
+        monkeypatch.setattr(live_stream, "_options", Mock())
         monkeypatch.setattr(live_stream, "_make_mapped", make)
         monkeypatch.setattr(live_stream, "_open", open_model)
 

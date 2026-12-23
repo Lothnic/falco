@@ -45,7 +45,7 @@ def test_the_dashboard_fixture_matches_the_settings():
     """The window's own tests read the fixture; falco-ui/fixtures/make.py renews it."""
     path = Path(__file__).parent.parent / "falco-ui/fixtures/snapshot.json"
     ours = [row for row in json.loads(path.read_text(encoding="utf-8"))["settings"] if row["key"] != "mic"]
-    cfg = config.Settings(hotkey="F8", toggle_hotkey="F9", ai_corrections=True)
+    cfg = config.Settings(hotkey="F8", toggle_hotkey="F9", ai_corrections=True, auto_timeout_enabled=True)
     theirs = [row for row in ui_settings.catalog(cfg) if row["key"] != "mic"]
     assert ours == json.loads(json.dumps(theirs))
 
