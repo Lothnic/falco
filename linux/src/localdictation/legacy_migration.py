@@ -22,7 +22,7 @@ OLD_DATA = os.path.join(".local", "share", "PhononLinux")
 NEW_CONFIG = os.path.join(".config", "phonon-linux-app")
 NEW_DATA = os.path.join(".local", "share", "PhononLinuxApp")
 DONE = ".first_run_done"
-SHARED = ("parakeet-ultra", "ai-engine", "rune", "stats.json")
+SHARED = ("parakeet-ultra", "ai-engine", "ui", "rune", "stats.json")
 SMALL = ("custom_words.txt", "custom_commands.toml")
 
 

@@ -128,7 +128,7 @@ class Recording:
     # The open stream's rate, which may not be the engines' 16 kHz (an ALSA
     # hw: device's own); engine.SAMPLE_RATE until a stream opens.
     samplerate: int = 16000
-    # Sample count and generation for the optional Rune draft.
+    # Sample count and generation for the overlay's optional draft.
     preview_samples: int = 0
     preview_generation: int | None = None
     # Per-word preview (live_words.py); None keeps the plain draft.

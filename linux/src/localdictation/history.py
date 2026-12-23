@@ -20,6 +20,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 
 from .logger import FailureNotes, setup_logger
 from .normalize import LINE_BREAK
@@ -102,13 +103,15 @@ def _take_lock(wait_s):
     return None
 
 
-def get_entries():
-    """Recent dictations, newest first. Never raises.
+def _read():
+    """The kept dictations as (text, when) pairs, newest first; *when* is a
+    Unix time, or None for an entry an older version wrote. Never raises.
 
-    A file that is valid JSON but not a list of strings (a stray write, a
-    disk error, a hand edit) is read as no list at all rather than raising:
-    the dashboard, the tray menu and "Fix a Word" all read this, and a
-    damaged list must not take them down with it."""
+    An entry is {"text", "at"} in the file; 2.7 and earlier wrote the
+    text alone. Anything else (a stray write, a disk error, a hand edit) is
+    skipped, and a file that isn't a list is read as no list at all: the
+    dashboard, the tray menu and "Fix a Word" all read this, and a damaged
+    list must not take them down with it."""
     path = history_path()
     if path is None:
         return []
@@ -120,7 +123,25 @@ def get_entries():
     if not isinstance(entries, list):
         logger.warning(f"Recent Dictations: {type(entries).__name__} in the list file, not a list")
         return []
-    return [e for e in entries if isinstance(e, str)][:MAX_ENTRIES]
+    kept = []
+    for entry in entries:
+        if isinstance(entry, str):
+            kept.append((entry, None))
+        elif isinstance(entry, dict) and isinstance(entry.get("text"), str):
+            at = entry.get("at")
+            known = isinstance(at, (int, float)) and not isinstance(at, bool)
+            kept.append((entry["text"], int(at) if known and 0 < at < 1e11 else None))
+    return kept[:MAX_ENTRIES]
+
+
+def get_entries():
+    """Recent dictations' text, newest first. Never raises."""
+    return [text for text, _ in _read()]
+
+
+def get_timed_entries():
+    """Recent dictations with the time each was made, newest first."""
+    return [{"text": text, "at": at} for text, at in _read()]
 
 
 def _clean(text):
@@ -138,7 +159,8 @@ def add_entry(text, replaces=None):
     if not text:
         return
     old = _clean(replaces)
-    _change(lambda: _save([text] + [e for e in get_entries() if e != text and e != old]),
+    now = int(time.time())
+    _change(lambda: _save([(text, now)] + [e for e in _read() if e[0] not in (text, old)]),
             LOCK_WAIT_S)
 
 
@@ -150,18 +172,19 @@ def forget(text, put_back=""):
     text, put_back = _clean(text), _clean(put_back)
 
     def make():
-        entries = get_entries()
-        if text not in entries:
+        entries = _read()
+        when = next((at for kept, at in entries if kept == text), False)
+        if when is False:
             return
-        entries = [e for e in entries if e != text]
+        entries = [e for e in entries if e[0] != text]
         if put_back:
-            entries = [put_back] + [e for e in entries if e != put_back]
+            entries = [(put_back, when)] + [e for e in entries if e[0] != put_back]
         _save(entries)
     _change(make, REMOVAL_WAIT_S, removal=True)
 
 
 def _save(entries):
-    """Write *entries* (newest first, cut to MAX_ENTRIES) as the list, whole
+    """Write *entries* ((text, when), newest first, cut to MAX_ENTRIES) as the list, whole
     or not at all; nothing without a private runtime folder. Never raises."""
     path = history_path()
     if path is None:
@@ -171,7 +194,7 @@ def _save(entries):
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".talktype-history-")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:  # mkstemp makes it 0600
-                json.dump(entries[:MAX_ENTRIES], f)
+                json.dump([{"text": text, "at": at} for text, at in entries[:MAX_ENTRIES]], f)
             os.replace(tmp, path)
         except BaseException:
             os.unlink(tmp)

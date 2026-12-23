@@ -21,11 +21,11 @@ const themeScript = `(function(){try{var t=localStorage.getItem("falco-theme");i
 export const metadata: Metadata = {
   title: `Falco ${version}: local dictation for Linux`,
   description:
-    "Falco 2.7.0: local dictation for Linux that types English as you speak, with spoken self-corrections, selected-text rewrites and local drafting. Audio and text stay on your machine.",
+    "Falco 0.3.0: local dictation for Linux that types English as you speak, with spoken self-corrections, selected-text rewrites and local drafting. Audio and text stay on your machine.",
   openGraph: {
     title: `Falco ${version}: local dictation for Linux`,
     description:
-      "Words appear as you say them, then settle into clean text when you pause. Install Falco 2.7.0 for local dictation on Linux.",
+      "Words appear as you say them, then settle into clean text when you pause. Install Falco 0.3.0 for local dictation on Linux.",
     type: "website",
   },
 };

@@ -1,4 +1,4 @@
-"""Provisional refiner text for Rune. No callback here types into the target app."""
+"""Provisional refiner text for the overlay. No callback here types into the target app."""
 import threading
 from contextlib import contextmanager
 

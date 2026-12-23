@@ -1,4 +1,4 @@
-"""The editable settings contract shared by the Rune UI and its service bridge.
+"""The editable settings contract shared by the dashboard and its service bridge.
 
 Only fields in this catalog are writable. Internal migration flags and update
 timestamps stay owned by the service. Values are validated before downloading
@@ -11,82 +11,136 @@ from dataclasses import asdict, fields, replace
 from . import config
 from .recommend import LANGUAGES
 
-# Section, key, visible label, explanation. The dataclass supplies value types.
-CATALOG = (
-    ("general", "hotkey", "Hold to talk", "Hold this key while speaking."),
-    ("general", "toggle_hotkey", "Toggle recording", "Press once to start and again to finish. Empty disables it."),
-    ("general", "voice_commands_hotkey", "Command reference shortcut", "Opens the voice command reference."),
-    ("general", "paste_last_hotkey", "Paste last dictation shortcut", "Empty disables this shortcut."),
-    ("general", "command_mode", "Command Mode", "Wayland only. Speak an instruction to rewrite a selection or draft new text. Downloads the local AI if needed."),
-    ("general", "command_hotkey", "Command Mode shortcut", "Press once to start and again to finish. Empty disables it."),
-    ("general", "mode", "Recording mode", "Use hold-to-talk or toggle recording."),
-    ("general", "launch_at_login", "Launch at login", "Start Falco when you sign in."),
-    ("general", "auto_timeout_enabled", "Stop when idle", "Release the speech model after inactivity."),
-    ("general", "auto_timeout_minutes", "Idle timeout (minutes)", "Must be greater than zero."),
-    ("speech", "model", "Speech model", "Parakeet for supported European languages; Whisper for more languages."),
-    ("speech", "device", "Processing device", "CPU works everywhere. Vulkan uses a GPU; CUDA requires NVIDIA."),
-    ("speech", "language", "Dictation language", "Automatic detection or the language you speak."),
-    ("speech", "auto_languages", "Limit automatic detection", "Optional comma-separated language codes, such as en,hi."),
-    ("audio", "mic", "Microphone", "System default follows the input chosen by your desktop."),
-    ("audio", "beeps", "Recording sounds", "Play a sound when recording starts and finishes."),
-    ("audio", "notify", "Desktop notifications", "Notifications may include a transcript preview."),
-    ("audio", "pause_media", "Pause other media", "Pause playing music and video while recording."),
-    ("audio", "resume_media", "Resume media afterwards", "Resume only players that Falco paused."),
-    ("audio", "duck_audio", "Lower other audio", "Restore the original volume after recording."),
-    ("audio", "auto_stop_silence", "Stop after silence", "Finish toggle recordings when you stop speaking."),
-    ("audio", "auto_stop_seconds", "Silence before stopping (seconds)", "Between 0.5 and 10 seconds."),
-    ("audio", "streaming_dictation", "Start typing sooner", "Hear phrases during pauses with CPU Parakeet."),
-    ("audio", "chunked_dictation", "Type at pauses", "Insert each phrase while recording. Experimental."),
-    ("audio", "chunk_pause_seconds", "Pause length (seconds)", "Between 0.3 and 3 seconds; shorter than auto-stop."),
-    ("audio", "chunk_context_marks", "Use phrase context", "Consider adjoining phrases when choosing punctuation."),
-    ("audio", "type_live_words", "Type words as you speak", "English. Each word goes in as you say it; when you pause, the phrase is replaced by its cleaned-up text. Downloads a 194 MB model once. Turn off if an app's autocomplete gets in the way."),
-    ("refiner", "ai_corrections", "Refine dictation", "Clean up transcripts locally. Missing models download before saving."),
-    ("refiner", "refiner_model", "Refiner model", "Automatic uses Phonon for English and Gemma for Hindi."),
-    ("refiner", "refiner_mode", "Writing style", "Keep your wording while adjusting the style for its destination."),
-    ("refiner", "refiner_acceleration", "Accelerate Phonon refinement", "Optional 215 MB download. Turn off if slower on your hardware."),
-    ("refiner", "learn_words", "Learn corrected names", "Remember names the refiner repeatedly corrects."),
-    ("refiner", "voice_editing", "Voice editing", "Shift + the dictation key rewrites selected text. Experimental."),
-    ("text", "auto_space", "Space after dictation", "Leave a space ready for the next phrase."),
-    ("text", "auto_period", "End with punctuation", "Add a closing period where appropriate."),
-    ("text", "smart_quotes", "Smart quotes", "Use typographic quotation marks."),
-    ("text", "remove_fillers", "Remove fillers and repeats", "Remove um, uh and accidental repeated words using local rules."),
-    ("text", "numbers_as_digits", "Write numbers as digits", "Convert spoken numbers in supported languages."),
-    ("text", "numbers_small_as_words", "Keep small numbers as words", "Keep a lone one through nine as words."),
-    ("text", "swiss_spelling", "Swiss German spelling", "Use ss in place of ß."),
-    ("text", "adapt_to_app", "Adapt to the focused app", "Use plain text in terminals and code editors."),
-    ("text", "developer_mode", "Developer mode", "Handle spoken file names, casing and symbols as code."),
-    ("text", "injection_mode", "Text insertion", "Automatic chooses typing or clipboard paste for the app."),
-    ("text", "key_delay", "Typing delay (milliseconds)", "Between 1 and 50. Increase if an app drops characters."),
-    ("text", "restore_clipboard", "Restore clipboard", "Put back the item copied before a dictation paste."),
-    ("text", "press_enter_after", "Send automatically", "Press Enter after dictation. Use care in messaging apps."),
-    ("text", "press_enter_delay", "Wait before sending (seconds)", "Between 0 and 4. Tap the dictation key to hold a send."),
-    ("appearance", "recording_indicator", "Show recording overlay", "Display listening and finishing status."),
-    ("appearance", "rune_live_preview", "Show live transcript", "Show provisional words above the overlay. Hidden while words are typed as you speak."),
-    ("appearance", "live_preview_words", "Word-by-word live transcript", "Show each word as you say it. In English this downloads a 194 MB streaming model once; other languages refresh the transcript often and use more CPU."),
-    ("appearance", "indicator_position", "Fallback overlay position", "Applies to the GTK fallback; Rune stays at the bottom of the screen."),
-    ("appearance", "indicator_size", "Fallback overlay size", "Used when the Rune recording overlay is unavailable."),
-    ("appearance", "indicator_style", "Fallback overlay style", "Used when the Rune recording overlay is unavailable."),
-    ("appearance", "indicator_color_mode", "Fallback overlay color mode", "Use the desktop accent or a custom color."),
-    ("appearance", "indicator_color", "Fallback overlay color", "A color in #RRGGBB format."),
-    ("appearance", "indicator_sensitivity", "Overlay sensitivity", "Between 0.5 and 2. Used by the fallback meter."),
-    ("appearance", "indicator_follows_window", "Fallback follows focused window", "Position the fallback overlay beside the app being dictated into."),
-    ("appearance", "indicator_offset_x", "Fallback horizontal offset", "Pixels from its anchor; negative values move left."),
-    ("appearance", "indicator_offset_y", "Fallback vertical offset", "Pixels from its anchor; negative values move up."),
-    ("advanced", "voice_navigation", "Navigate by voice", "Select text and move the cursor. Experimental."),
-    ("advanced", "open_apps", "Control apps by voice", "Open apps, switch windows and use the mouse grid. Experimental."),
-    ("advanced", "log_transcripts", "Log transcript text", "Off for privacy. Enabling writes your dictated words to the local log."),
-    ("stats", "usage_stats", "Keep usage statistics", "Counts and durations only; never stores dictated text."),
-    ("stats", "typing_wpm", "Your typing speed (words/min)", "Used to estimate time saved; between 10 and 200."),
-    ("updates", "auto_check_updates", "Check for updates automatically", "Check once a day when Falco starts."),
-)
+# (section, heading): the fields under it, in the order they are shown. A field is
+# (key, visible label, explanation, needs); the dataclass supplies value types.
+# *needs* names the setting that has to be on, "key" or "key=value", for the field
+# to matter ("|" between alternatives); the window hides it until then.
+_FIELDS = {
+    ("general", "Dictation key"): (
+        ("hotkey", "Hold to talk", "Hold this key while you speak.", ""),
+        ("toggle_hotkey", "Press to start and stop", "Press once to start and again to finish.", ""),
+        ("mode", "Recording mode", "How the dictation key behaves.", ""),
+    ),
+    ("general", "Command Mode"): (
+        ("command_mode", "Use Command Mode", "Speak an instruction to rewrite the selected text or draft something new. Wayland only. Downloads the local AI if it is missing.", ""),
+        ("command_hotkey", "Command Mode shortcut", "Press once to start and again to finish.", "command_mode"),
+    ),
+    ("general", "Other shortcuts"): (
+        ("paste_last_hotkey", "Paste the last dictation", "Types your newest dictation again.", ""),
+        ("voice_commands_hotkey", "Show voice commands", "Opens the list of things you can say.", ""),
+    ),
+    ("general", "Starting and stopping"): (
+        ("launch_at_login", "Start when you sign in", "Falco is ready as soon as your desktop is.", ""),
+        ("auto_timeout_enabled", "Free memory when idle", "Unloads the speech model and the local AI after a while without dictation. The next one loads them again.", ""),
+        ("auto_timeout_minutes", "Minutes before unloading", "Must be greater than zero.", "auto_timeout_enabled"),
+    ),
+    ("speech", "Recognition"): (
+        ("model", "Speech model", "Parakeet for English and 24 European languages. Whisper for Hindi and the rest.", ""),
+        ("device", "Runs on", "The CPU works everywhere. Vulkan uses a graphics card; CUDA needs NVIDIA.", ""),
+    ),
+    ("speech", "Language"): (
+        ("language", "Dictation language", "Choose the language you speak, or let Falco detect it.", ""),
+        ("auto_languages", "Only detect these languages", "Language codes with commas between them, such as en,hi. Empty allows all.", "language="),
+    ),
+    ("audio", "Sound"): (
+        ("mic", "Microphone", "System default follows the input your desktop uses.", ""),
+        ("beeps", "Recording sounds", "A sound when recording starts and finishes.", ""),
+        ("notify", "Desktop notifications", "These may show part of what you dictated.", ""),
+    ),
+    ("audio", "While you speak"): (
+        ("type_live_words", "Type words as you speak", "English only. Each word goes in as you say it, and is tidied up when you pause. Downloads a 194 MB model once. Turn it off if an app's autocomplete gets in the way.", ""),
+        ("chunked_dictation", "Type at pauses", "Types each phrase when you pause instead of waiting for the end. Experimental.", ""),
+        ("chunk_pause_seconds", "Pause length (seconds)", "Between 0.3 and 3, and shorter than the silence that stops a recording.", "type_live_words|chunked_dictation"),
+        ("chunk_context_marks", "Punctuate across phrases", "Looks at the phrases around a pause when choosing punctuation.", "type_live_words|chunked_dictation"),
+        ("streaming_dictation", "Start typing sooner", "Listens to finished phrases while you are still talking. Parakeet on the CPU only.", ""),
+    ),
+    ("audio", "Stopping by itself"): (
+        ("auto_stop_silence", "Stop after silence", "Finishes a press-to-start recording when you stop talking.", ""),
+        ("auto_stop_seconds", "Silence before stopping (seconds)", "Between 0.5 and 10.", "auto_stop_silence"),
+    ),
+    ("audio", "Other sound"): (
+        ("pause_media", "Pause music and video", "While you are recording.", ""),
+        ("resume_media", "Resume afterwards", "Only the players Falco paused.", "pause_media"),
+        ("duck_audio", "Lower other sound", "The volume goes back when recording ends.", ""),
+    ),
+    ("refiner", "Cleaning up"): (
+        ("ai_corrections", "Refine dictation", "A local AI fixes punctuation and slips. A missing model downloads before this is saved.", ""),
+        ("refiner_model", "Refiner model", "Automatic uses Phonon for English and Gemma for Hindi.", "ai_corrections|voice_editing|command_mode"),
+        ("refiner_mode", "Writing style", "Your wording is kept; the style fits where the text goes.", "ai_corrections"),
+        ("refiner_acceleration", "Faster Phonon", "An optional 215 MB download. Turn it off if it is slower on your computer.", "ai_corrections|voice_editing|command_mode"),
+        ("learn_words", "Learn corrected names", "Remembers names the refiner keeps correcting.", "ai_corrections"),
+    ),
+    ("refiner", "Editing by voice"): (
+        ("voice_editing", "Rewrite selected text", "Hold Shift with the dictation key and say what to change. Experimental.", ""),
+    ),
+    ("text", "Spacing and punctuation"): (
+        ("auto_space", "Space after dictation", "Ready for the next phrase.", ""),
+        ("auto_period", "End with punctuation", "Adds a full stop where one belongs.", ""),
+        ("smart_quotes", "Curly quotes", "Uses typographic quotation marks.", ""),
+    ),
+    ("text", "Wording"): (
+        ("remove_fillers", "Remove fillers and repeats", "Takes out um, uh and words said twice by accident.", ""),
+        ("numbers_as_digits", "Write numbers as digits", "In the languages that support it.", ""),
+        ("numbers_small_as_words", "Spell out one to nine", "When the number stands alone.", "numbers_as_digits"),
+        ("swiss_spelling", "Swiss German spelling", "Writes ss instead of ß.", ""),
+    ),
+    ("text", "Apps and code"): (
+        ("adapt_to_app", "Adapt to the app in use", "Plain text in terminals and code editors.", ""),
+        ("developer_mode", "Developer mode", "Writes spoken file names, casing and symbols as code.", ""),
+    ),
+    ("text", "How text goes in"): (
+        ("injection_mode", "Insert text by", "Automatic picks typing or pasting to suit the app.", ""),
+        ("key_delay", "Typing delay (milliseconds)", "Between 1 and 50. Raise it if an app drops letters.", ""),
+        ("restore_clipboard", "Restore the clipboard", "Puts back what you had copied before a dictation was pasted.", ""),
+        ("press_enter_after", "Press Enter afterwards", "Sends the message in chat apps, so use it with care.", ""),
+        ("press_enter_delay", "Wait before Enter (seconds)", "Between 0 and 4. Tap the dictation key to stop it.", "press_enter_after"),
+    ),
+    ("appearance", "Recording overlay"): (
+        ("recording_indicator", "Show the overlay", "A small meter at the bottom of the screen while Falco listens.", ""),
+        ("rune_live_preview", "Show a live transcript", "Above the overlay. Hidden while words are typed as you speak.", "recording_indicator"),
+        ("live_preview_words", "Word by word", "Shows each word as you say it. English downloads a 194 MB model once; other languages use more CPU.", "rune_live_preview"),
+        ("indicator_sensitivity", "Meter sensitivity", "Between 0.5 and 2. Used by the simple overlay.", "recording_indicator"),
+    ),
+    ("appearance", "Simple overlay"): (
+        ("indicator_position", "Position", "The simple overlay is used only when the usual one can't be shown.", "recording_indicator"),
+        ("indicator_size", "Size", "", "recording_indicator"),
+        ("indicator_style", "Style", "", "recording_indicator"),
+        ("indicator_color_mode", "Color", "", "recording_indicator"),
+        ("indicator_color", "Custom color", "In #RRGGBB format.", "indicator_color_mode=custom"),
+        ("indicator_follows_window", "Stay beside the focused window", "", "recording_indicator"),
+        ("indicator_offset_x", "Move sideways (pixels)", "Negative values move it left.", "recording_indicator"),
+        ("indicator_offset_y", "Move up or down (pixels)", "Negative values move it up.", "recording_indicator"),
+    ),
+    ("advanced", "Voice control"): (
+        ("voice_navigation", "Move and select by voice", "Move the cursor and select text. Experimental.", ""),
+        ("open_apps", "Control apps by voice", "Open apps, switch windows and point with the mouse grid. Experimental.", ""),
+    ),
+    ("advanced", "Troubleshooting"): (
+        ("log_transcripts", "Write dictated text to the log", "Off for privacy. Turn it on only while tracking down a problem.", ""),
+    ),
+    ("stats", "Counting"): (
+        ("usage_stats", "Keep usage counts", "Numbers only. What you say is never stored here.", ""),
+        ("typing_wpm", "Your typing speed (words a minute)", "Between 10 and 200. Used to estimate the time saved.", "usage_stats"),
+    ),
+    ("updates", "Updates"): (
+        ("auto_check_updates", "Check for updates automatically", "Once a day, when Falco starts.", ""),
+    ),
+}
+# Section, key, visible label, explanation, heading, needs.
+CATALOG = tuple((section, key, label, hint, heading, needs)
+                for (section, heading), group in _FIELDS.items()
+                for key, label, hint, needs in group)
+# Shown with a key recorder rather than a plain text field.
+SHORTCUTS = {"voice_commands_hotkey", "paste_last_hotkey", "command_hotkey"}
 
 MANAGED = {"language_mode", "last_update_check", "dictation_language",
            "recommend_notice_shown", "parakeet_update_offered", "refiner_acceleration_offered", "vulkan_slower"}
 CHOICES = {
     "hotkey": [("", "Not configured"), *[(x, x) for x in config.HOTKEY_CHOICES]],
     "toggle_hotkey": [("", "Disabled"), *[(x, x) for x in config.HOTKEY_CHOICES]],
-    "mode": [("hold", "Hold to talk"), ("toggle", "Toggle")],
-    "model": [(x, x.replace("parakeet-v3", "Parakeet Ultra v3").title()) for x in sorted(config.VALID_MODELS)],
+    "mode": [("hold", "Hold to talk"), ("toggle", "Press to start and stop")],
+    "model": [(x, "Parakeet Ultra v3" if x == "parakeet-v3" else "Whisper " + x)
+              for x in sorted(config.VALID_MODELS, key=lambda x: (x != "parakeet-v3", x))],
     "device": [("cpu", "CPU"), ("vulkan", "GPU · Vulkan"), ("cuda", "NVIDIA · CUDA")],
     "language": [("", "Detect automatically"), *LANGUAGES],
     "refiner_model": [("auto", "Automatic"), ("phonon", "Phonon English · 1.7B"),
@@ -101,20 +155,24 @@ CHOICES = {
 }
 
 
+def microphone_choices():
+    from .microphones import _sound_devices
+    return [("", "System default"), *[(d["name"], d["name"]) for d in _sound_devices() or []
+                                      if d.get("max_input_channels", 0) > 0]]
+
+
 def catalog(settings):
     """Fully typed, ordered form metadata. No defaults are mistaken for live status."""
     rows = []
-    from .microphones import _sound_devices
-    microphones = [("", "System default"), *[(d["name"], d["name"]) for d in _sound_devices() or []
-                                            if d.get("max_input_channels", 0) > 0]]
-    for section, key, label, hint in CATALOG:
+    microphones = microphone_choices()
+    for section, key, label, hint, group, needs in CATALOG:
         value = getattr(settings, key)
         options = microphones if key == "mic" else CHOICES.get(key, [])
         if options and str(value) not in {x[0] for x in options}:
             options = [*options, (str(value), str(value))]
-        rows.append(dict(section=section, key=key, label=label, hint=hint,
+        rows.append(dict(section=section, key=key, label=label, hint=hint, group=group, needs=needs,
                          datatype="bool" if isinstance(value, bool) else "int" if isinstance(value, int) else "float" if isinstance(value, float) else "str",
-                         kind="bool" if isinstance(value, bool) else "choice" if options else "text",
+                         kind="bool" if isinstance(value, bool) else "choice" if options else "shortcut" if key in SHORTCUTS else "text",
                          value=str(value).lower() if isinstance(value, bool) else str(value),
                          choices=[dict(value=a, label=b) for a, b in options]))
     return rows
@@ -124,7 +182,7 @@ def checked_changes(settings, changes):
     """Return a validated candidate; reject unknown keys and type coercion traps."""
     if not isinstance(changes, dict) or not changes:
         raise ValueError("No settings changes to save.")
-    allowed = {row[1] for row in CATALOG}
+    allowed = {row[1]: row[2] for row in CATALOG}
     values = asdict(settings)
     for key, value in changes.items():
         if key not in allowed:

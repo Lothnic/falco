@@ -70,7 +70,7 @@ class IndicatorSettings(Tab):
         for side in ("start", "end", "top", "bottom"):
             getattr(grid, f"set_margin_{side}")(20)
         row = self._build_look(grid, 0)
-        preview = Gtk.CheckButton(label="Show a live transcript in Rune")
+        preview = Gtk.CheckButton(label="Show a live transcript")
         preview.set_active(self.config.get("rune_live_preview", False))
         preview.set_tooltip_text("Shows recent words while you speak with Parakeet on the CPU, "
                                 "and streams cleanup while the refiner finishes. "

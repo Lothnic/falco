@@ -56,7 +56,7 @@ const capabilities = [
   },
   {
     title: "Optional cleanup",
-    body: "Correct yourself while speaking: “Monday, no, Tuesday” becomes “Tuesday.” Enable Refine dictation for local cleanup, with optional acceleration and streamed Rune previews.",
+    body: "Correct yourself while speaking: “Monday, no, Tuesday” becomes “Tuesday.” Enable Refine dictation for local cleanup, with optional acceleration and streamed previews.",
     meta: "Phonon · Optional acceleration",
   },
   {
@@ -70,9 +70,9 @@ const capabilities = [
     meta: "Wayland",
   },
   {
-    title: "Rune dashboard",
-    body: "One dark slate-and-mint window for settings, pronunciations, snippets, usage, updates and backups. Tray actions bring the same window forward.",
-    meta: "Experimental · Rust",
+    title: "One window",
+    body: "Your dictations, words, commands and settings together, in light or dark to match your desktop. The dictation key and what Falco is doing stay in view.",
+    meta: "New in 0.3",
   },
   {
     title: "Private by design",
@@ -119,7 +119,7 @@ const processRows = [
 const specs = [
   ["Desktop", "GNOME or KDE · Wayland or X11"],
   ["Runtime", "Python 3.10–3.14 · GTK 3"],
-  ["Rune UI", "Included on Linux x86_64 · glibc 2.39+"],
+  ["Dashboard", "Included on Linux x86_64 · glibc 2.39+"],
   ["Speech model", "About 670 MB for Parakeet Ultra v3"],
   ["Live typing", "194 MB extra, English only"],
   ["Optional refiner", "About 1 GB extra, including its engine"],
@@ -332,7 +332,7 @@ function InsertArt() {
 }
 
 function OverlayArt() {
-  return <Image src="/images/rune-2.7.0.png" alt="Falco settings in the unified dark Rune window, showing the option to type words as you speak" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
+  return <Image src="/images/dashboard-0.3.0.png" alt="Falco's window: a yellow F8 key marked Hold and speak on the left, and recent dictations on the right" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
 }
 
 function NetworkArt() {
@@ -580,13 +580,13 @@ export default function Home() {
 
               <aside className="cap-art panel">
                 <div className="panel-meta">
-                  <span>Fig. 03 — Rune interface</span>
+                  <span>Fig. 03 — Falco 0.3 window</span>
                   <span>Detail A</span>
                 </div>
                 <OverlayArt />
                 <div className="cap-art-foot">
-                  <span>Unified settings</span>
-                  <span>Rune dashboard</span>
+                  <span>Recent dictations</span>
+                  <span>Sample data</span>
                 </div>
               </aside>
             </div>
@@ -725,8 +725,8 @@ export default function Home() {
                 <CopyCommand
                   index="02"
                   label="Manual packages"
-                  command="sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo python3-dbus python3-evdev gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard"
-                  note="Ubuntu and Debian package names. PyGObject, D-Bus, evdev, PortAudio, and wl-clipboard are required."
+                  command="sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo python3-dbus python3-evdev gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard libxkbcommon-x11-0"
+                  note="Ubuntu and Debian package names. PyGObject, D-Bus, evdev, PortAudio, and wl-clipboard are required; the dashboard also needs libxkbcommon-x11."
                 />
                 <CopyCommand
                   index="03"
@@ -736,8 +736,8 @@ export default function Home() {
                 />
                 <p className="install-note">
                   Verified 0.1.0 installs receive a clean app reinstall with settings and models retained.
-                  The matching Rune dashboard and overlay are included on Linux x86_64.
-                  To build locally with Rust 1.99.1+, add <code>bash -s -- --with-rune</code>
+                  The matching dashboard and overlay are included on Linux x86_64.
+                  To build locally with Rust 1.100.1, add <code>bash -s -- --with-ui</code>
                   {" "}after the pipe.
                 </p>
               </div>

@@ -1,4 +1,4 @@
-"""Per-word live transcript for Rune: the words appear as they are spoken,
+"""Per-word live transcript for the overlay: the words appear as they are spoken,
 and the ones already settled stop changing.
 
 Each pass re-hears the last WINDOW_S of the recording. A word two passes in

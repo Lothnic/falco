@@ -117,12 +117,12 @@ fi
 mkdir -p -- "$release_dir/bin"
 # Each Python release gets its matching UI. Never mix a new service with an
 # old dashboard merely because a binary was cached by an earlier installer.
-shared_rune="$install_base/rune/$version"
+shared_ui="$install_base/ui/$version"
 if /usr/bin/python3 "$source_dir/src/localdictation/ui_bundle.py" \
-    --version "$version" --cache "$shared_rune" \
-    --built "$source_dir/rune-overlay/target/release"; then
+    --version "$version" --cache "$shared_ui" \
+    --built "$source_dir/falco-ui/target/release"; then
     for binary in phonon-overlay phonon-window VERSION; do
-        ln -sfn -- "$shared_rune/$binary" "$release_dir/bin/$binary"
+        ln -sfn -- "$shared_ui/$binary" "$release_dir/bin/$binary"
     done
 fi
 cat > "$release_dir/run.sh" <<'RUNNER'
@@ -131,7 +131,7 @@ set -e
 release_dir="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 unset PYTHONHOME PYTHONPATH
 if [[ "${FALCO_LEGACY_UI:-0}" != 1 && -x "$release_dir/bin/phonon-overlay" ]]; then
-    export PHONON_RUNE_OVERLAY="${PHONON_RUNE_OVERLAY:-$release_dir/bin/phonon-overlay}"
+    export PHONON_OVERLAY="${PHONON_OVERLAY:-$release_dir/bin/phonon-overlay}"
 fi
 exec "$release_dir/.venv/bin/python" -m localdictation.cli "$@"
 RUNNER
@@ -189,8 +189,10 @@ for dir in "$install_base"/releases/*/; do
         rm -rf -- "$dir"
     fi
 done
-for dir in "$install_base"/rune/*/; do
+# (Older releases have theirs in "rune".)
+for dir in "$install_base"/ui/*/ "$install_base"/rune/*/; do
     dir="${dir%/}"
+    [[ -d "$dir" ]] || continue
     used=0
     for kept in "$release_dir" "$previous_release"; do
         if [[ -n "$kept" && "$(readlink -- "$kept/bin/phonon-overlay" || true)" == "$dir/"* ]]; then

@@ -50,6 +50,20 @@ packages are still downloaded into the user's normal caches on first launch.
 - Size: 194,020,988 bytes
 - SHA-256: `7dbdf3e4f539a78819c71d1fc8c0aaf0be8d34417661a16e643cd47e17c319fd`
 
+## Falco's Linux window and overlay
+
+- The window, `phonon-window`: GPUI, <https://github.com/zed-industries/gpui>, Apache-2.0.
+- Also in the window: GPUI Kit (`gpui-component`, `gpui-base`, `gpui-kit-assets`),
+  <https://github.com/longbridge/gpui-kit>, Apache-2.0. Its icons are from
+  Lucide, <https://lucide.dev>, ISC.
+- The overlay, `phonon-overlay`: cosmic-text,
+  <https://github.com/pop-os/cosmic-text>, MIT OR Apache-2.0.
+- In both: Atkinson Hyperlegible Next,
+  <https://github.com/googlefonts/atkinson-hyperlegible-next>, SIL Open Font
+  License 1.1, in `linux/falco-ui/assets/fonts/OFL.txt`.
+
+The other Rust packages and their versions are in `linux/falco-ui/Cargo.lock`.
+
 ## Phonon refiner 1.7B
 
 - Source: <https://huggingface.co/Infatoshi/phonon-refiner-1.7b>

@@ -44,7 +44,7 @@ def test_stale_cache_is_never_accepted_and_bad_download_keeps_it(monkeypatch, tm
         if url.endswith(".tar.gz"):
             bundle(destination)
         else:
-            destination.write_text("0" * 64 + "  falco-rune-v2.5.1-linux-x86_64.tar.gz")
+            destination.write_text("0" * 64 + "  falco-ui-v2.5.1-linux-x86_64.tar.gz")
     monkeypatch.setattr(ui_bundle, "fetch", fetch)
     with pytest.raises(ValueError, match="checksum"):
         ui_bundle.install("2.5.1", cache)
@@ -60,7 +60,7 @@ def test_verified_download_installs_matching_binaries(monkeypatch, tmp_path):
             bundle(destination)
             digest.append(hashlib.sha256(destination.read_bytes()).hexdigest())
         else:
-            destination.write_text(digest[0] + "  falco-rune-v2.5.1-linux-x86_64.tar.gz")
+            destination.write_text(digest[0] + "  falco-ui-v2.5.1-linux-x86_64.tar.gz")
     monkeypatch.setattr(ui_bundle, "fetch", fetch)
     from types import SimpleNamespace
     monkeypatch.setattr(ui_bundle.subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=0, stdout="2.5.1\n"))

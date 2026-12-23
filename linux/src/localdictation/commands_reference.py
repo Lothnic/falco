@@ -164,7 +164,7 @@ SECTIONS = (
                 "select text, then press the Command Mode shortcut, say the change, and "
                 "press it again: the AI rewrites the selection", "instruction",
                 "Turn it on under Preferences → General; its AI is under Advanced "
-                "(Refiner in Rune)"),
+                "(Settings → Refiner in the dashboard)"),
         Command(("write a reply saying I'll be late", "a short note about the deploy",
                  "write two sentences about why walking helps"),
                 "with nothing selected, the AI writes it at the cursor", "instruction"),

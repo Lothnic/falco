@@ -1,4 +1,4 @@
-"""Route desktop and tray entry points into the same versioned Rune window."""
+"""Route desktop and tray entry points into the same versioned dashboard window."""
 import os
 from pathlib import Path
 import subprocess
@@ -11,16 +11,13 @@ def binary():
     explicit = os.environ.get("PHONON_UI_BINARY")
     if explicit and os.access(explicit, os.X_OK):
         return explicit
-    candidates = [Path(sys.prefix).parent / "bin", Path.home() / ".local/share/falco-app/rune"]
-    for directory in candidates:
-        try:
-            matches = (directory / "VERSION").read_text().strip() == __version__
-        except OSError:
-            matches = False
-        executable = directory / "phonon-window"
-        if matches and os.access(executable, os.X_OK):
-            return str(executable)
-    return None
+    directory = Path(sys.prefix).parent / "bin"
+    try:
+        matches = (directory / "VERSION").read_text().strip() == __version__
+    except OSError:
+        matches = False
+    executable = directory / "phonon-window"
+    return str(executable) if matches and os.access(executable, os.X_OK) else None
 
 
 def open_dashboard(page="settings", section=None):

@@ -32,7 +32,7 @@ is for.
 - **Refinement:** `ai_cleanup.py` and `ai_server.py` (the local model and optional
   DFlash2 launch), `ai_download.py` and `hub_pins.py` (pinned, checked weights),
   `ai_stream.py` (SSE and complete-answer validation), `refiner_prefetch.py`
-  (reuse during pauses), `refiner_preview.py` (provisional Rune text) and
+  (reuse during pauses), `refiner_preview.py` (provisional overlay text) and
   `prefs_refiner.py` (the optional acceleration download).
 - **Voice commands:** `voice_actions.py`, with `command_phrases.py` (the one
   parser), `voice_commands.py` (undo, "fix that word", select and move),
