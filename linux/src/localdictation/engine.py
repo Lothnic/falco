@@ -158,8 +158,8 @@ def _transcribe_whisper(engine, audio_f32, language, limit_to, words_prompt, sta
 
 
 def rest(minutes):
-    """Power Saving: let go of the speech model, and the processor and
-    graphics card time it holds, after *minutes* without dictation. The
+    """Power Saving: let go of the speech model and the local AI, and the memory
+    they hold here and on the graphics card, after *minutes* without dictation. The
     hotkeys keep working; the next dictation loads it again (wake).
     It used to end the service, and F8 then did nothing until dictation was
     turned back on from the menu, which looked like TuxTalk had broken."""
@@ -171,12 +171,14 @@ def rest(minutes):
     if close is not None:
         close()
     del resting
-    from . import live_stream
+    from . import live_stream, memory
     live_stream.release()
-    import gc
-    gc.collect()
+    if live.ai_engine is not None:
+        # Stopping a server can take seconds, and this thread reads the hotkeys.
+        threading.Thread(target=live.ai_engine.rest, daemon=True, name="tt-ai-rest").start()
+    memory.give_back()
     logger.info(f"Power saving: no dictation for {minutes} minute{'s' if minutes != 1 else ''}; "
-                "let go of the speech model until the next dictation")
+                "let go of the speech model and the AI until the next dictation")
 
 
 def is_parakeet() -> bool:
@@ -216,6 +218,8 @@ def wake(fresh: bool = False):
     and without before its transcription, which doesn't try again after
     the start's try failed: one dictation, one notice."""
     global model, _wake_failed
+    if fresh and live.ai_engine is not None:
+        live.ai_engine.wake()           # it loads while they speak
     with _model_lock:
         if model is None:
             if _wake_failed and not fresh:

@@ -22,6 +22,9 @@ logger = setup_logger(__name__)
 # session: a model on a slow disk loads faster the second time, from memory.
 _RETRY_AFTER_S = 60
 _MAX_FAILED_STARTS = 3
+# How long a request waits for a server that rested to be back. It starts when
+# the recording does and takes 1 to 4 s, so few dictations wait at all.
+_WAKE_WAIT_S = 8
 
 
 def _engine_processes():
@@ -60,6 +63,9 @@ class AIServer:
         self._lock = threading.Lock()
         self._launcher = engine_process.Launcher("ai-engine")
         self._stopped = False
+        self._resting = False           # stopped by rest(), until wake()
+        self._waking = False            # started by wake() and not ready yet
+        self._asking = 0                # requests under way
         self._failed_starts = 0
         self._failed_at = None          # time.monotonic() of the last failed start
 
@@ -96,7 +102,9 @@ class AIServer:
                 # of text and the rewrite); one slot, so it is all one request's.
                 [binary, "-m", ai_download.model_path(self._model_id), "--host", "127.0.0.1",
                  "--port", str(self._port),
-                 "-c", "4096", "-np", "1", "--jinja", "-ngl", "99", "--no-webui"] + draft_args,
+                 "-c", "4096", "-np", "1", "--jinja", "-ngl", "99", "--no-webui",
+                 # Left alone it keeps old prompts in memory, up to 8 GB of them.
+                 "--cache-ram", "0"] + draft_args,
                 {**os.environ, "LD_LIBRARY_PATH": os.path.dirname(binary),
                  "LLAMA_API_KEY": self._key})
             proc = self._proc = self._launcher.popen(command, stdout=subprocess.DEVNULL,
@@ -133,6 +141,7 @@ class AIServer:
                 if self._proc is not proc:
                     return              # stopped during the warm-up: no answer was expected
                 self._ready.set()
+                self._waking = False
             if answered is None:
                 logger.warning("AI engine warm-up got no answer; the first request "
                                "may be slow")
@@ -150,6 +159,7 @@ class AIServer:
             if self._proc is not proc:
                 return
             self._proc = None
+            self._waking = False
             self._failed_starts += 1
             self._failed_at = time.monotonic()
         engine_process.stop(proc)
@@ -185,10 +195,37 @@ class AIServer:
         with self._lock:
             proc, self._proc = self._proc, None
             self._stopped = True
+            self._waking = False
             self._ready.clear()
         if engine_process.stop(proc):
             logger.info("AI engine stopped")
         self._launcher.close()
+
+    def rest(self):
+        """Power Saving: stop the server until wake() or the next request. It
+        holds about 200 MB, and its model on the graphics card. Not one still
+        starting, nor one that is answering."""
+        with self._lock:
+            if self._stopped or self._asking or not self._ready.is_set():
+                return
+            proc, self._proc = self._proc, None
+            self._ready.clear()
+            self._resting = True
+        engine_process.stop(proc)
+        logger.info("AI engine stopped until the next dictation")
+
+    def wake(self):
+        """Start a server that rested again. Returns immediately."""
+        with self._lock:
+            if self._stopped or not self._resting:
+                return
+            self._resting = False
+            self._waking = True
+        try:
+            self.start()
+        finally:
+            if self._proc is None:
+                self._waking = False    # not started: nothing to wait for
 
     def _restart_if_exited(self):
         """A server that died after it was ready (out of memory, a graphics
@@ -215,16 +252,27 @@ class AIServer:
                 and time.monotonic() - failed_at >= _RETRY_AFTER_S)
 
     def is_ready(self) -> bool:
-        """True once the server has answered its warm-up and is still running."""
+        """True once the server has answered its warm-up and is still running.
+        One that rested is woken, and waited for."""
+        self.wake()
+        deadline = time.monotonic() + _WAKE_WAIT_S
+        while self._waking and time.monotonic() < deadline:
+            self._ready.wait(0.05)
         self._restart_if_exited()
         return self._ready.is_set()
 
     def ask(self, messages, max_tokens, timeout, what, on_preview=None):
         """The answer's text to the chat *messages*, or None before the
         server is ready or on any problem. *what* names the request in the log."""
-        if not self.is_ready():
-            return None
-        return self._post(messages, max_tokens, timeout, what, on_preview=on_preview)
+        with self._lock:
+            self._asking += 1
+        try:
+            if not self.is_ready():
+                return None
+            return self._post(messages, max_tokens, timeout, what, on_preview=on_preview)
+        finally:
+            with self._lock:
+                self._asking -= 1
 
     def _post(self, messages, max_tokens, timeout, what, on_preview=None):
         """Send a chat request; the answer's text, or None on any problem."""

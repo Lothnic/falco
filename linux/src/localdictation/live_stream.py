@@ -1,5 +1,5 @@
 """Word-by-word live transcript in English from a streaming speech model:
-each word shows in Rune about a tenth of a second after it is said, and a
+each word shows in the overlay about a tenth of a second after it is said, and a
 word once shown never changes.
 
 The model is NVIDIA's parakeet_realtime_eou_120m-v1 (NVIDIA Open Model
@@ -19,11 +19,13 @@ Other languages keep the windowed preview.
 import functools
 import os
 import queue
+import shutil
 import threading
 import time
 
 import numpy as np
 
+from . import memory
 from .logger import error_without_words, setup_logger
 
 logger = setup_logger(__name__)
@@ -38,6 +40,14 @@ FILES = {
     "LICENSE": (10378, "65e8ba6069b1263ce3a473e2e466a07e68c8d85c6b4c3805616eb3e357af1008"),
     "NOTICE": (67, "5fc60716a9ba57f3792e71ed776b4065671c64d0c2db716698f4d646ad833eb1"),
 }
+
+# The same model with its weights in a file of their own, made here once from
+# the download, which it replaces. The runtime maps such a file instead of
+# copying it, so the weights are not memory of ours: the system can drop them
+# and read them again. 60 MB held in place of 240, and loaded six times sooner.
+MAPPED = "mapped"
+MAPPED_FILE = "model.onnx"
+WEIGHTS_FILE = "model.data"
 
 RATE = 16000
 CHUNK = 2560                    # 160 ms: every run of the graph takes exactly this
@@ -54,8 +64,17 @@ def folder():
     return os.path.join(get_data_dir(), "live-words")
 
 
+def _mapped_model():
+    return os.path.join(folder(), MAPPED, MAPPED_FILE)
+
+
+def _have(name) -> bool:
+    return (os.path.isfile(os.path.join(folder(), name))
+            or (name == MODEL_FILE and os.path.isfile(_mapped_model())))
+
+
 def downloaded() -> bool:
-    return all(os.path.isfile(os.path.join(folder(), name)) for name in FILES)
+    return all(map(_have, FILES))
 
 
 def english(language: str) -> bool:
@@ -73,21 +92,73 @@ def _download():
     from .download_utils import fetch_file, with_retries
     for name, (_size, sha) in FILES.items():
         path = os.path.join(folder(), name)
-        if not os.path.isfile(path):
+        if not _have(name):
             url = f"https://huggingface.co/{REPO}/resolve/{COMMIT}/{name}"
             with_retries(functools.partial(fetch_file, url, path, timeout=60,
                                            expected_sha256=sha), name, None)
 
 
-def _load():
+def _options():
     import onnxruntime as ort
     options = ort.SessionOptions()
     # One core is four times faster than real time; the dictation's own
     # engine keeps the rest.
     options.intra_op_num_threads = 1
     options.inter_op_num_threads = 1
-    sess = ort.InferenceSession(os.path.join(folder(), MODEL_FILE), options,
-                                providers=["CPUExecutionProvider"])
+    return options
+
+
+def _open(path, options):
+    import onnxruntime as ort
+    return ort.InferenceSession(path, options, providers=["CPUExecutionProvider"])
+
+
+def _make_mapped():
+    """Write the MAPPED model from the downloaded one. In a folder of its own
+    that is renamed when whole, so one cut short is never loaded."""
+    import onnxruntime as ort
+    unfinished = os.path.join(folder(), MAPPED + ".part")
+    shutil.rmtree(unfinished, ignore_errors=True)
+    os.makedirs(unfinished)
+    options = _options()
+    # Extended, not all: the rest is specific to this processor.
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_EXTENDED
+    options.optimized_model_filepath = os.path.join(unfinished, MAPPED_FILE)
+    options.add_session_config_entry(
+        "session.optimized_model_external_initializers_file_name", WEIGHTS_FILE)
+    options.add_session_config_entry(
+        "session.optimized_model_external_initializers_min_size_in_bytes", "1024")
+    _open(os.path.join(folder(), MODEL_FILE), options)
+    for name in (MAPPED_FILE, WEIGHTS_FILE):
+        with open(os.path.join(unfinished, name), "rb") as f:
+            os.fsync(f.fileno())
+    shutil.rmtree(os.path.join(folder(), MAPPED), ignore_errors=True)
+    os.rename(unfinished, os.path.join(folder(), MAPPED))
+
+
+def _open_mapped():
+    options = _options()
+    # Prepacking copies the weights, which is what mapping them avoids. It
+    # costs 5 ms more per 160 ms of audio, and one word in a thousand.
+    options.add_session_config_entry("session.disable_prepacking", "1")
+    return _open(_mapped_model(), options)
+
+
+def _load():
+    original = os.path.join(folder(), MODEL_FILE)
+    try:
+        if not os.path.isfile(_mapped_model()):
+            _make_mapped()
+        sess = _open_mapped()
+    except Exception as e:
+        logger.info(f"The live words' model can't be mapped: {error_without_words(e)}")
+        # Without the download beside it, the next try fetches that again.
+        for name in (MAPPED, MAPPED + ".part"):
+            shutil.rmtree(os.path.join(folder(), name), ignore_errors=True)
+        sess = _open(original, _options())
+    else:
+        if os.path.isfile(original):
+            os.remove(original)
     with open(os.path.join(folder(), "vocab.txt"), encoding="utf-8") as f:
         vocab = [line.rstrip("\n") for line in f]
     return sess, [o.name for o in sess.get_outputs()], vocab
@@ -101,6 +172,7 @@ def _prepare():
             _download()
         started = time.monotonic()
         loaded = _load()
+        memory.give_back()              # what loading alone needed
         with _lock:
             _session = loaded
         logger.info(f"Word-by-word live transcript ready in {time.monotonic() - started:.2f}s")
