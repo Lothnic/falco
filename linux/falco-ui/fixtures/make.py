@@ -12,7 +12,8 @@ from localdictation import __version__, config, ui_bridge, ui_settings
 def snapshot():
     # Not this computer's microphones: the file must come out the same anywhere.
     ui_settings.microphone_choices = lambda: [("", "System default"), ("USB Microphone", "USB Microphone")]
-    cfg = config.Settings(hotkey="F8", toggle_hotkey="F9", ai_corrections=True)
+    # Nor whether it has a battery, which decides if memory is freed when idle.
+    cfg = config.Settings(hotkey="F8", toggle_hotkey="F9", ai_corrections=True, auto_timeout_enabled=True)
     day = 24 * 3600
     now = 1_766_500_000
     words = [310, 0, 0, 82, 455, 120, 0, 640, 96, 0, 214, 819, 309, 651]
