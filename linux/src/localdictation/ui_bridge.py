@@ -1,11 +1,17 @@
-"""Small, explicit bridge between the Rune window and the dictation service.
+"""Small, explicit bridge between the dashboard window and the dictation service.
 
 Requests are JSON on stdin and replies are JSON on stdout. Dictated text is
 never placed in command-line arguments or logs.
+
+With --serve it answers one request a line until stdin closes, so the window
+keeps a single process instead of starting Python for every update.
 """
+import functools
+import hashlib
 import html
-import re
 import json
+import os
+import re
 import sys
 
 from . import __version__, ai_download, config, custom_words, history
@@ -19,8 +25,38 @@ def _service():
     return dbus.Interface(obj, DBUS_INTERFACE)
 
 
+def _plain(text):
+    return html.unescape(re.sub(r"<[^>]*>", "", text)).replace("Preferences → Advanced", "Settings → Advanced")
+
+
+@functools.cache
+def _voice_commands():
+    """The command reference as plain text. It never changes while running."""
+    from . import commands_reference
+    return [dict(group=section.group, section=section.title, phrase=" / ".join(command.said),
+                 detail=_plain(command.result),
+                 note=_plain(" ".join(x for x in (section.labs, section.note, command.note) if x)))
+            for section in commands_reference.SECTIONS for command in section.commands]
+
+
+def _usage(cfg):
+    """Usage counts as the Usage page shows them: three periods and daily words."""
+    from . import stats
+    summary = stats.summary(stats.load(), typing_wpm=getattr(cfg, "typing_wpm", 40))
+
+    def period(name):
+        counts = summary[name]
+        return dict(words=counts["words"], dictations=counts["dictations"],
+                    time=stats.format_duration(counts["seconds"]),
+                    saved=stats.format_duration(counts["saved"]))
+    return dict(today=period("today"), week=period("week"), all=period("all"),
+                streak=summary["streak"], wpm=summary["wpm"] or 0,
+                daily=[dict(day=day.strftime("%a"), date=f"{day.day} {day:%b}", words=words)
+                       for day, words in summary["daily"]])
+
+
 def snapshot():
-    from . import learned_words, refiner_offer, settings_backup, stats, ui_jobs, ui_settings, vocabulary
+    from . import learned_words, refiner_offer, secure_input, settings_backup, ui_jobs, ui_settings, vocabulary
     cfg = config.load_config()
     data = {
         "version": __version__,
@@ -29,54 +65,32 @@ def snapshot():
         "recording": False,
         "engine": "",
         "error": "",
-        "hotkey": cfg.hotkey or "Not set",
-        "toggle_hotkey": cfg.toggle_hotkey or "Not set",
-        "microphone": cfg.mic or "System default",
-        "model": cfg.model,
+        "hotkey": cfg.hotkey,
+        "toggle_hotkey": cfg.toggle_hotkey,
         "refiner": bool(cfg.ai_corrections),
         "refiner_installed": ai_download.is_installed(),
-        "auto_space": bool(cfg.auto_space),
-        "auto_period": bool(cfg.auto_period),
-        "words": custom_words.load(),
-        "recent": history.get_entries(),
+        "recent": history.get_timed_entries(),
         "settings": ui_settings.catalog(cfg),
         "job": ui_jobs.status(),
         "refiner_offer": refiner_offer.eligible(cfg),
+        "usage": _usage(cfg),
+        "commands": _voice_commands(),
     }
-    commands = config.load_custom_commands()
-    rows, snippets = vocabulary.split_commands(data["words"], commands)
-    data["word_rows"] = [dict(word=word, phrases=phrases) for word, phrases in rows]
+    rows, snippets = vocabulary.split_commands(custom_words.load(), config.load_custom_commands())
+    data["words"] = [dict(word=word, phrases=phrases) for word, phrases in rows]
     data["snippets"] = [dict(phrase=phrase, text=text) for phrase, text in snippets.items()]
     data["learned_words"] = learned_words.words()
-    summary = stats.summary(stats.load(), typing_wpm=getattr(cfg, "typing_wpm", 40))
-    data["stats_rows"] = []
-    for period, prefix in (("today", "Today"), ("week", "Last 7 days"), ("all", "All time")):
-        for field, label in (("words", "words"), ("dictations", "dictations"),
-                             ("seconds", "time dictating"), ("saved", "estimated time saved")):
-            value = summary[period][field]
-            data["stats_rows"].append(dict(label=f"{prefix} · {label}",
-                                          value=stats.format_duration(value) if field in ("seconds", "saved") else str(value)))
-    data["stats_rows"].extend([dict(label="Current streak", value=f"{summary['streak']} days"),
-                               dict(label="Speaking pace", value=f"{summary['wpm']} words/min" if summary['wpm'] else "Not enough dictation yet")])
     data["restore_points"] = [dict(label=settings_backup.when_label(point.when), path=point.path)
                               for point in settings_backup.restore_points()]
-    from . import commands_reference, secure_input
-    def plain(text):
-        return html.unescape(re.sub(r"<[^>]*>", "", text)).replace("Preferences → Advanced", "Settings → Advanced")
-    data["commands"] = [dict(group=section.group, section=section.title,
-                             phrase=" / ".join(command.said),
-                             detail=plain(command.result),
-                             note=plain(" ".join(x for x in (section.labs, section.note, command.note) if x)))
-                        for section in commands_reference.SECTIONS for command in section.commands]
-    data["system_rows"] = [dict(label="Hotkey helper", value=secure_input.running_version() or "Not running"),
-                           dict(label="Typing setup", value="Installed" if secure_input.is_installed() else "Setup required")]
+    data["typing_access"] = bool(secure_input.is_installed())
+    data["hotkey_helper"] = secure_input.running_version() or ""
     try:
         status = _service().GetStatus(timeout=1.5)
         data.update(connected=True, running=bool(status.get("service_running")),
                     recording=bool(status.get("recording")),
                     engine=str(status.get("engine", "")))
     except Exception:
-        data["error"] = "Dictation service is not available. Open Falco from your apps."
+        data["error"] = "Falco isn't running. Open it from your apps."
     return data
 
 
@@ -169,22 +183,6 @@ def execute(request):
             from . import stats
             stats.reset()
         return {"ok": True, "message": "Cleared."}
-    if action == "add_word":
-        from . import vocabulary
-        word = request.get("word")
-        if not isinstance(word, str):
-            raise ValueError("Enter a word or short name.")
-        vocabulary.save_word(word, [])
-        return {"ok": True}
-    if action == "set_option":
-        name = request.get("name")
-        value = request.get("value")
-        if name not in ("auto_space", "auto_period") or not isinstance(value, bool):
-            raise ValueError("Unknown setting.")
-        settings = config.load_config()
-        setattr(settings, name, value)
-        config.save_config(settings)
-        return {"ok": True}
     if action == "copy":
         from .clipboard import copy_text
         text = request.get("text")
@@ -194,13 +192,77 @@ def execute(request):
     raise ValueError("Unknown action")
 
 
-def main():
+def answer(request):
+    """The reply to one request; an error becomes a reply too."""
     try:
-        request = json.load(sys.stdin)
-        response = execute(request)
+        return execute(request)
     except Exception as exc:
         # The error is displayed to the user; avoid including transcript text.
-        response = {"ok": False, "error": str(exc) or "The action failed."}
+        return {"ok": False, "error": str(exc) or "The action failed."}
+
+
+def _sound_cards():
+    try:
+        with open("/proc/asound/cards", encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _relist_microphones():
+    """PortAudio lists devices once per process; have it look again."""
+    try:
+        import sounddevice
+        sounddevice._terminate()
+        sounddevice._initialize()
+    except Exception:       # no PortAudio: the list stays "System default"
+        pass
+
+
+def serve(requests, replies):
+    """Answer one JSON request a line until *requests* ends.
+
+    "poll" is a snapshot that is left out when nothing changed since the
+    "rev" the window already has, so an idle window has nothing to redraw."""
+    cards = _sound_cards()
+    for line in requests:
+        try:
+            request = json.loads(line)
+            if not isinstance(request, dict):
+                raise ValueError("Unknown action")
+        except ValueError:
+            reply = {"ok": False, "error": "The request could not be read."}
+        else:
+            if request.get("action") == "poll":
+                if (now := _sound_cards()) != cards:
+                    cards = now
+                    _relist_microphones()
+                reply = answer({"action": "snapshot"})
+                if "version" in reply:
+                    text = json.dumps(reply, ensure_ascii=False, sort_keys=True)
+                    rev = hashlib.blake2b(text.encode("utf-8", "replace"), digest_size=8).hexdigest()
+                    reply = {"same": True} if request.get("rev") == rev else {**reply, "rev": rev}
+            else:
+                reply = answer(request)
+        replies.write(json.dumps(reply) + "\n")
+        replies.flush()
+
+
+def main():
+    if "--serve" in sys.argv[1:]:
+        # Only replies may reach the window's pipe: anything a library prints,
+        # from Python or C, goes to stderr instead.
+        with os.fdopen(os.dup(1), "w", encoding="utf-8") as replies:
+            os.dup2(2, 1)
+            sys.stdout = sys.stderr
+            serve(sys.stdin, replies)
+        return
+    try:
+        request = json.load(sys.stdin)
+    except ValueError:
+        response = {"ok": False, "error": "The request could not be read."}
+    else:
+        response = answer(request)
     print(json.dumps(response, ensure_ascii=False))
 
 

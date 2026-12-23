@@ -233,7 +233,7 @@ Say what to do with text you’ve selected, or what to write with nothing select
 
 Command Mode uses the same local AI as self-corrections and voice editing. If it
 isn't installed yet, turn it on once under <b>Preferences → Advanced</b> (or
-<b>Refiner</b> in Rune); one {AI_SIZE_TEXT} download, shared. Command Mode needs a
+<b>Settings → Refiner</b> in the dashboard); one {AI_SIZE_TEXT} download, shared. Command Mode needs a
 Wayland session, like voice editing. Review a draft before you send it: it is
 written locally, and a short instruction can be taken more than one way. Esc stops
 the recording and nothing is sent; Command Mode never presses Enter for you.
@@ -398,7 +398,7 @@ One box at a time, each box a dictation of its own:
   • <b>Falco 2.5: Accelerate Phonon refinement (experimental).</b> Adds an optional
     215 MB download. Speed depends on the hardware; turn it off if slower. Falco
     retries ordinary decoding if acceleration cannot start.
-  • <b>Show a live transcript in Rune</b> under <b>Audio → Customize</b> also shows
+  • <b>Show a live transcript</b> under <b>Audio → Customize</b> also shows
     provisional cleanup while finishing. With <b>Start typing sooner</b> and CPU
     Parakeet, refinement can run during speech pauses too. Only completed, checked
     text is typed into your app; a preview can change as you continue speaking.
@@ -848,8 +848,9 @@ Microphone</b> and the test beside it.
   • If the graphics card can't start, TuxTalk uses the processor instead, and the
     menu's line says so, for example "Parakeet on the processor (Vulkan didn't start)".
   • <b>Power Saving</b> (on by default on laptops): after 5 minutes without dictating,
-    TuxTalk lets the speech model rest. Your keys keep working; the first dictation
-    after a break takes a few seconds longer. Preferences → General → Power Saving.
+    TuxTalk lets the speech model and the local AI rest, which frees their memory here
+    and on the graphics card. Your keys keep working; the first dictation after a break
+    takes a few seconds longer. Preferences → General → Power Saving.
 
 ### Performance presets (TuxTalk menu → Performance)
   • <b>Recommended for this computer:</b> the setup TuxTalk picks for your graphics

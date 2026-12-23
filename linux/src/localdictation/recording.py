@@ -358,7 +358,7 @@ def _render_preview(rec, overlay, generation, frames, window=PREVIEW_WINDOW_S, s
 
 
 def _start_preview(rec, generation):
-    """Rune's live transcript for *rec*: word by word from the streaming
+    """The overlay's live transcript for *rec*: word by word from the streaming
     model in English, else passes of the loaded Parakeet on the processor."""
     if live.live_preview_words and _start_live_stream(rec, generation):
         return
@@ -369,7 +369,7 @@ def _start_preview(rec, generation):
 
 
 def _start_live_stream(rec, generation) -> bool:
-    """Hear *rec* with the streaming model, in English: for Rune's live
+    """Hear *rec* with the streaming model, in English: for the overlay's live
     transcript when *generation* is an overlay's, and to type the words as
     they are said when that's on, alongside Type at pause, whose phrases
     replace them. False when neither applies or the model isn't ready."""

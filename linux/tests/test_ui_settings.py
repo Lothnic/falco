@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -17,7 +19,7 @@ def test_every_setting_has_a_deliberate_ui_or_service_owner():
     {'model': 'not-a-model'}, {'auto_space': 'false'}, {'auto_space': 0},
     {'last_update_check': 'tomorrow'}, {'key_delay': True}, {'key_delay': 0},
     {'typing_wpm': 1}, {'indicator_sensitivity': float('nan')},
-    {'device': 'cuda', 'model': 'parakeet-v3'},
+    {'device': 'cuda', 'model': 'parakeet-v3'}, {'window_theme': 'sepia'},
     {'chunked_dictation': True, 'auto_stop_silence': True, 'chunk_pause_seconds': 3.0, 'auto_stop_seconds': 1.0},
 ])
 def test_invalid_settings_never_start_a_job(monkeypatch, changes):
@@ -27,6 +29,31 @@ def test_invalid_settings_never_start_a_job(monkeypatch, changes):
     with pytest.raises((ValueError, config.ConfigError)):
         ui_bridge.execute({'action':'save_settings', 'changes':changes})
     launch.assert_not_called()
+
+
+def test_the_dashboard_can_place_every_setting():
+    rows = {row["key"]: row for row in ui_settings.catalog(config.Settings())}
+    for row in rows.values():
+        assert row["label"] and row["group"], row["key"]
+        for need in filter(None, row["needs"].split("|")):
+            key, equals, _ = need.partition("=")
+            assert key in rows, f"{row['key']} needs {key}, which has no control"
+            assert equals or rows[key]["kind"] == "bool"
+
+
+def test_the_dashboard_fixture_matches_the_settings():
+    """The window's own tests read the fixture; falco-ui/fixtures/make.py renews it."""
+    path = Path(__file__).parent.parent / "falco-ui/fixtures/snapshot.json"
+    ours = [row for row in json.loads(path.read_text(encoding="utf-8"))["settings"] if row["key"] != "mic"]
+    cfg = config.Settings(hotkey="F8", toggle_hotkey="F9", ai_corrections=True)
+    theirs = [row for row in ui_settings.catalog(cfg) if row["key"] != "mic"]
+    assert ours == json.loads(json.dumps(theirs))
+
+
+def test_the_window_is_dark_by_default_and_changing_it_keeps_dictation_running():
+    assert config.Settings().window_theme == "dark"
+    assert ui_settings.checked_changes(config.Settings(), {"window_theme": "light"}).window_theme == "light"
+    assert not config.needs_service_restart({"window_theme"})
 
 
 def test_language_choice_updates_the_service_fields_together():
@@ -94,7 +121,7 @@ def test_snippet_cannot_silently_replace_an_existing_pronunciation(monkeypatch):
     save.assert_not_called()
 
 
-def test_rune_launch_is_versioned_and_never_opens_gtk(monkeypatch, tmp_path):
+def test_dashboard_launch_is_versioned_and_never_opens_gtk(monkeypatch, tmp_path):
     from localdictation import __version__, ui_launcher
     base = tmp_path/'release'
     (base/'bin').mkdir(parents=True)

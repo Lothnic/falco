@@ -1,4 +1,4 @@
-"""Local background operations for Rune, with progress and cooperative cancellation.
+"""Local background operations for the dashboard, with progress and cooperative cancellation.
 
 The UI never blocks on model downloads. One operation runs per session, in a
 separate process; its private runtime file contains no dictated audio or text.

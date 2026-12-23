@@ -8,7 +8,11 @@ MIGRATION_LOG = []
 import ctypes.util  # noqa: E402
 import os  # noqa: E402
 
-__version__ = "2.7.1"
+# NumPy's matrix library starts a thread and a buffer for every core as it
+# loads. Nothing here multiplies matrices large enough to share out.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+__version__ = "0.3.0"
 
 # Where the AppImage (and the .deb/.rpm made from it) keeps its own PortAudio:
 # <root>/usr/src/tuxtalk/ -> <root>/usr/lib/portaudio/. In a dev checkout or

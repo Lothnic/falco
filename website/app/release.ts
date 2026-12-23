@@ -1,3 +1,3 @@
-export const version = "2.7.1";
-export const releaseName = "No stray Russian letters";
+export const version = "0.3.0";
+export const releaseName = "Major UI overhaul";
 export const releaseUrl = `https://github.com/Lothnic/falco/releases/tag/v${version}`;

@@ -1,0 +1,4 @@
+# gpui supports only the latest stable Rust.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

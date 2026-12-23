@@ -1,0 +1,2170 @@
+{
+ "version": "0.3.0",
+ "connected": true,
+ "running": true,
+ "recording": false,
+ "engine": "Parakeet on the CPU",
+ "error": "",
+ "hotkey": "F8",
+ "toggle_hotkey": "F9",
+ "refiner": true,
+ "refiner_installed": true,
+ "refiner_offer": false,
+ "typing_access": true,
+ "hotkey_helper": "",
+ "recent": [
+  {
+   "text": "Let's move the design review to Friday morning, so everyone has time to read the draft first.",
+   "at": 1766500000
+  },
+  {
+   "text": "Could you send me the notes from yesterday's call?",
+   "at": 1766499580
+  },
+  {
+   "text": "Milk\nCoffee\nTwo lemons",
+   "at": 1766496100
+  },
+  {
+   "text": "The build fails because the cache still has the old header. Clear it, run the tests again, and tell me if the third one passes this time.",
+   "at": 1766491000
+  },
+  {
+   "text": "मीटिंग कल सुबह दस बजे है।",
+   "at": 1766488000
+  },
+  {
+   "text": "Thanks, that works for me.",
+   "at": 1766413600
+  },
+  {
+   "text": "Remind me to water the plants before we leave.",
+   "at": 1766412700
+  },
+  {
+   "text": "I think the second option reads better.",
+   "at": null
+  }
+ ],
+ "words": [
+  {
+   "word": "Falco",
+   "phrases": [
+    "falcon",
+    "fall co"
+   ]
+  },
+  {
+   "word": "Parakeet",
+   "phrases": []
+  },
+  {
+   "word": "PostgreSQL",
+   "phrases": [
+    "post grass",
+    "postgres q l"
+   ]
+  }
+ ],
+ "snippets": [
+  {
+   "phrase": "my address",
+   "text": "12 Example Street, Springfield"
+  },
+  {
+   "phrase": "sign off",
+   "text": "Best regards,\nSam"
+  }
+ ],
+ "learned_words": [
+  "Vulkan",
+  "Wayland",
+  "Aiko"
+ ],
+ "settings": [
+  {
+   "section": "general",
+   "key": "hotkey",
+   "label": "Hold to talk",
+   "hint": "Hold this key while you speak.",
+   "group": "Dictation key",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "F8",
+   "choices": [
+    {
+     "value": "",
+     "label": "Not configured"
+    },
+    {
+     "value": "F1",
+     "label": "F1"
+    },
+    {
+     "value": "F2",
+     "label": "F2"
+    },
+    {
+     "value": "F3",
+     "label": "F3"
+    },
+    {
+     "value": "F4",
+     "label": "F4"
+    },
+    {
+     "value": "F5",
+     "label": "F5"
+    },
+    {
+     "value": "F6",
+     "label": "F6"
+    },
+    {
+     "value": "F7",
+     "label": "F7"
+    },
+    {
+     "value": "F8",
+     "label": "F8"
+    },
+    {
+     "value": "F9",
+     "label": "F9"
+    },
+    {
+     "value": "F10",
+     "label": "F10"
+    },
+    {
+     "value": "F11",
+     "label": "F11"
+    },
+    {
+     "value": "F12",
+     "label": "F12"
+    },
+    {
+     "value": "Right Ctrl",
+     "label": "Right Ctrl"
+    },
+    {
+     "value": "Right Alt",
+     "label": "Right Alt"
+    },
+    {
+     "value": "Scroll Lock",
+     "label": "Scroll Lock"
+    },
+    {
+     "value": "Left Ctrl+Space",
+     "label": "Left Ctrl+Space"
+    }
+   ]
+  },
+  {
+   "section": "general",
+   "key": "toggle_hotkey",
+   "label": "Press to start and stop",
+   "hint": "Press once to start and again to finish.",
+   "group": "Dictation key",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "F9",
+   "choices": [
+    {
+     "value": "",
+     "label": "Disabled"
+    },
+    {
+     "value": "F1",
+     "label": "F1"
+    },
+    {
+     "value": "F2",
+     "label": "F2"
+    },
+    {
+     "value": "F3",
+     "label": "F3"
+    },
+    {
+     "value": "F4",
+     "label": "F4"
+    },
+    {
+     "value": "F5",
+     "label": "F5"
+    },
+    {
+     "value": "F6",
+     "label": "F6"
+    },
+    {
+     "value": "F7",
+     "label": "F7"
+    },
+    {
+     "value": "F8",
+     "label": "F8"
+    },
+    {
+     "value": "F9",
+     "label": "F9"
+    },
+    {
+     "value": "F10",
+     "label": "F10"
+    },
+    {
+     "value": "F11",
+     "label": "F11"
+    },
+    {
+     "value": "F12",
+     "label": "F12"
+    },
+    {
+     "value": "Right Ctrl",
+     "label": "Right Ctrl"
+    },
+    {
+     "value": "Right Alt",
+     "label": "Right Alt"
+    },
+    {
+     "value": "Scroll Lock",
+     "label": "Scroll Lock"
+    },
+    {
+     "value": "Left Ctrl+Space",
+     "label": "Left Ctrl+Space"
+    }
+   ]
+  },
+  {
+   "section": "general",
+   "key": "mode",
+   "label": "Recording mode",
+   "hint": "How the dictation key behaves.",
+   "group": "Dictation key",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "hold",
+   "choices": [
+    {
+     "value": "hold",
+     "label": "Hold to talk"
+    },
+    {
+     "value": "toggle",
+     "label": "Press to start and stop"
+    }
+   ]
+  },
+  {
+   "section": "general",
+   "key": "command_mode",
+   "label": "Use Command Mode",
+   "hint": "Speak an instruction to rewrite the selected text or draft something new. Wayland only. Downloads the local AI if it is missing.",
+   "group": "Command Mode",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "command_hotkey",
+   "label": "Command Mode shortcut",
+   "hint": "Press once to start and again to finish.",
+   "group": "Command Mode",
+   "needs": "command_mode",
+   "datatype": "str",
+   "kind": "shortcut",
+   "value": "Ctrl+Alt+C",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "paste_last_hotkey",
+   "label": "Paste the last dictation",
+   "hint": "Types your newest dictation again.",
+   "group": "Other shortcuts",
+   "needs": "",
+   "datatype": "str",
+   "kind": "shortcut",
+   "value": "Ctrl+Alt+P",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "voice_commands_hotkey",
+   "label": "Show voice commands",
+   "hint": "Opens the list of things you can say.",
+   "group": "Other shortcuts",
+   "needs": "",
+   "datatype": "str",
+   "kind": "shortcut",
+   "value": "Ctrl+Alt+V",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "launch_at_login",
+   "label": "Start when you sign in",
+   "hint": "Falco is ready as soon as your desktop is.",
+   "group": "Starting and stopping",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "auto_timeout_enabled",
+   "label": "Free memory when idle",
+   "hint": "Unloads the speech model and the local AI after a while without dictation. The next one loads them again.",
+   "group": "Starting and stopping",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "auto_timeout_minutes",
+   "label": "Minutes before unloading",
+   "hint": "Must be greater than zero.",
+   "group": "Starting and stopping",
+   "needs": "auto_timeout_enabled",
+   "datatype": "int",
+   "kind": "text",
+   "value": "5",
+   "choices": []
+  },
+  {
+   "section": "general",
+   "key": "window_theme",
+   "label": "Theme",
+   "hint": "How this window looks.",
+   "group": "Window",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "dark",
+   "choices": [
+    {
+     "value": "dark",
+     "label": "Dark"
+    },
+    {
+     "value": "light",
+     "label": "Light"
+    },
+    {
+     "value": "system",
+     "label": "Same as the desktop"
+    }
+   ]
+  },
+  {
+   "section": "speech",
+   "key": "model",
+   "label": "Speech model",
+   "hint": "Parakeet for English and 24 European languages. Whisper for Hindi and the rest.",
+   "group": "Recognition",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "parakeet-v3",
+   "choices": [
+    {
+     "value": "parakeet-v3",
+     "label": "Parakeet Ultra v3"
+    },
+    {
+     "value": "base",
+     "label": "Whisper base"
+    },
+    {
+     "value": "base.en",
+     "label": "Whisper base.en"
+    },
+    {
+     "value": "large",
+     "label": "Whisper large"
+    },
+    {
+     "value": "large-v1",
+     "label": "Whisper large-v1"
+    },
+    {
+     "value": "large-v2",
+     "label": "Whisper large-v2"
+    },
+    {
+     "value": "large-v3",
+     "label": "Whisper large-v3"
+    },
+    {
+     "value": "medium",
+     "label": "Whisper medium"
+    },
+    {
+     "value": "medium.en",
+     "label": "Whisper medium.en"
+    },
+    {
+     "value": "small",
+     "label": "Whisper small"
+    },
+    {
+     "value": "small.en",
+     "label": "Whisper small.en"
+    },
+    {
+     "value": "tiny",
+     "label": "Whisper tiny"
+    },
+    {
+     "value": "tiny.en",
+     "label": "Whisper tiny.en"
+    }
+   ]
+  },
+  {
+   "section": "speech",
+   "key": "device",
+   "label": "Runs on",
+   "hint": "The CPU works everywhere. Vulkan uses a graphics card; CUDA needs NVIDIA.",
+   "group": "Recognition",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "cpu",
+   "choices": [
+    {
+     "value": "cpu",
+     "label": "CPU"
+    },
+    {
+     "value": "vulkan",
+     "label": "GPU · Vulkan"
+    },
+    {
+     "value": "cuda",
+     "label": "NVIDIA · CUDA"
+    }
+   ]
+  },
+  {
+   "section": "speech",
+   "key": "language",
+   "label": "Dictation language",
+   "hint": "Choose the language you speak, or let Falco detect it.",
+   "group": "Language",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "",
+   "choices": [
+    {
+     "value": "",
+     "label": "Detect automatically"
+    },
+    {
+     "value": "en",
+     "label": "English"
+    },
+    {
+     "value": "es",
+     "label": "Spanish"
+    },
+    {
+     "value": "fr",
+     "label": "French"
+    },
+    {
+     "value": "de",
+     "label": "German"
+    },
+    {
+     "value": "it",
+     "label": "Italian"
+    },
+    {
+     "value": "pt",
+     "label": "Portuguese"
+    },
+    {
+     "value": "ru",
+     "label": "Russian"
+    },
+    {
+     "value": "ja",
+     "label": "Japanese"
+    },
+    {
+     "value": "ko",
+     "label": "Korean"
+    },
+    {
+     "value": "zh",
+     "label": "Chinese"
+    },
+    {
+     "value": "ar",
+     "label": "Arabic"
+    },
+    {
+     "value": "hi",
+     "label": "Hindi"
+    },
+    {
+     "value": "nl",
+     "label": "Dutch"
+    },
+    {
+     "value": "sv",
+     "label": "Swedish"
+    },
+    {
+     "value": "no",
+     "label": "Norwegian"
+    },
+    {
+     "value": "da",
+     "label": "Danish"
+    },
+    {
+     "value": "fi",
+     "label": "Finnish"
+    },
+    {
+     "value": "pl",
+     "label": "Polish"
+    },
+    {
+     "value": "tr",
+     "label": "Turkish"
+    },
+    {
+     "value": "he",
+     "label": "Hebrew"
+    },
+    {
+     "value": "th",
+     "label": "Thai"
+    },
+    {
+     "value": "vi",
+     "label": "Vietnamese"
+    },
+    {
+     "value": "uk",
+     "label": "Ukrainian"
+    },
+    {
+     "value": "cs",
+     "label": "Czech"
+    },
+    {
+     "value": "hu",
+     "label": "Hungarian"
+    },
+    {
+     "value": "ro",
+     "label": "Romanian"
+    },
+    {
+     "value": "bg",
+     "label": "Bulgarian"
+    },
+    {
+     "value": "hr",
+     "label": "Croatian"
+    },
+    {
+     "value": "sk",
+     "label": "Slovak"
+    },
+    {
+     "value": "sl",
+     "label": "Slovenian"
+    },
+    {
+     "value": "et",
+     "label": "Estonian"
+    },
+    {
+     "value": "lv",
+     "label": "Latvian"
+    },
+    {
+     "value": "lt",
+     "label": "Lithuanian"
+    },
+    {
+     "value": "el",
+     "label": "Greek"
+    },
+    {
+     "value": "mt",
+     "label": "Maltese"
+    }
+   ]
+  },
+  {
+   "section": "speech",
+   "key": "auto_languages",
+   "label": "Only detect these languages",
+   "hint": "Language codes with commas between them, such as en,hi. Empty allows all.",
+   "group": "Language",
+   "needs": "language=",
+   "datatype": "str",
+   "kind": "text",
+   "value": "",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "mic",
+   "label": "Microphone",
+   "hint": "System default follows the input your desktop uses.",
+   "group": "Sound",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "",
+   "choices": [
+    {
+     "value": "",
+     "label": "System default"
+    },
+    {
+     "value": "USB Microphone",
+     "label": "USB Microphone"
+    }
+   ]
+  },
+  {
+   "section": "audio",
+   "key": "beeps",
+   "label": "Recording sounds",
+   "hint": "A sound when recording starts and finishes.",
+   "group": "Sound",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "notify",
+   "label": "Desktop notifications",
+   "hint": "These may show part of what you dictated.",
+   "group": "Sound",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "type_live_words",
+   "label": "Type words as you speak",
+   "hint": "English only. Each word goes in as you say it, and is tidied up when you pause. Downloads a 194 MB model once. Turn it off if an app's autocomplete gets in the way.",
+   "group": "While you speak",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "chunked_dictation",
+   "label": "Type at pauses",
+   "hint": "Types each phrase when you pause instead of waiting for the end. Experimental.",
+   "group": "While you speak",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "chunk_pause_seconds",
+   "label": "Pause length (seconds)",
+   "hint": "Between 0.3 and 3, and shorter than the silence that stops a recording.",
+   "group": "While you speak",
+   "needs": "type_live_words|chunked_dictation",
+   "datatype": "float",
+   "kind": "text",
+   "value": "0.8",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "chunk_context_marks",
+   "label": "Punctuate across phrases",
+   "hint": "Looks at the phrases around a pause when choosing punctuation.",
+   "group": "While you speak",
+   "needs": "type_live_words|chunked_dictation",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "streaming_dictation",
+   "label": "Start typing sooner",
+   "hint": "Listens to finished phrases while you are still talking. Parakeet on the CPU only.",
+   "group": "While you speak",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "auto_stop_silence",
+   "label": "Stop after silence",
+   "hint": "Finishes a press-to-start recording when you stop talking.",
+   "group": "Stopping by itself",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "auto_stop_seconds",
+   "label": "Silence before stopping (seconds)",
+   "hint": "Between 0.5 and 10.",
+   "group": "Stopping by itself",
+   "needs": "auto_stop_silence",
+   "datatype": "float",
+   "kind": "text",
+   "value": "2.0",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "pause_media",
+   "label": "Pause music and video",
+   "hint": "While you are recording.",
+   "group": "Other sound",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "resume_media",
+   "label": "Resume afterwards",
+   "hint": "Only the players Falco paused.",
+   "group": "Other sound",
+   "needs": "pause_media",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "audio",
+   "key": "duck_audio",
+   "label": "Lower other sound",
+   "hint": "The volume goes back when recording ends.",
+   "group": "Other sound",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "refiner",
+   "key": "ai_corrections",
+   "label": "Refine dictation",
+   "hint": "A local AI fixes punctuation and slips. A missing model downloads before this is saved.",
+   "group": "Cleaning up",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "refiner",
+   "key": "refiner_model",
+   "label": "Refiner model",
+   "hint": "Automatic uses Phonon for English and Gemma for Hindi.",
+   "group": "Cleaning up",
+   "needs": "ai_corrections|voice_editing|command_mode",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "auto",
+   "choices": [
+    {
+     "value": "auto",
+     "label": "Automatic"
+    },
+    {
+     "value": "phonon",
+     "label": "Phonon English · 1.7B"
+    },
+    {
+     "value": "gemma-3-1b",
+     "label": "Gemma 3 · 1B"
+    },
+    {
+     "value": "llama-3.2-1b",
+     "label": "Llama 3.2 · 1B"
+    }
+   ]
+  },
+  {
+   "section": "refiner",
+   "key": "refiner_mode",
+   "label": "Writing style",
+   "hint": "Your wording is kept; the style fits where the text goes.",
+   "group": "Cleaning up",
+   "needs": "ai_corrections",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "minimal",
+   "choices": [
+    {
+     "value": "minimal",
+     "label": "Minimal"
+    },
+    {
+     "value": "casual",
+     "label": "Casual"
+    },
+    {
+     "value": "formal",
+     "label": "Formal"
+    },
+    {
+     "value": "prompt",
+     "label": "AI prompt"
+    },
+    {
+     "value": "auto",
+     "label": "Match the focused app"
+    }
+   ]
+  },
+  {
+   "section": "refiner",
+   "key": "refiner_acceleration",
+   "label": "Faster Phonon",
+   "hint": "An optional 215 MB download. Turn it off if it is slower on your computer.",
+   "group": "Cleaning up",
+   "needs": "ai_corrections|voice_editing|command_mode",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "refiner",
+   "key": "learn_words",
+   "label": "Learn corrected names",
+   "hint": "Remembers names the refiner keeps correcting.",
+   "group": "Cleaning up",
+   "needs": "ai_corrections",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "refiner",
+   "key": "voice_editing",
+   "label": "Rewrite selected text",
+   "hint": "Hold Shift with the dictation key and say what to change. Experimental.",
+   "group": "Editing by voice",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "auto_space",
+   "label": "Space after dictation",
+   "hint": "Ready for the next phrase.",
+   "group": "Spacing and punctuation",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "auto_period",
+   "label": "End with punctuation",
+   "hint": "Adds a full stop where one belongs.",
+   "group": "Spacing and punctuation",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "smart_quotes",
+   "label": "Curly quotes",
+   "hint": "Uses typographic quotation marks.",
+   "group": "Spacing and punctuation",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "remove_fillers",
+   "label": "Remove fillers and repeats",
+   "hint": "Takes out um, uh and words said twice by accident.",
+   "group": "Wording",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "numbers_as_digits",
+   "label": "Write numbers as digits",
+   "hint": "In the languages that support it.",
+   "group": "Wording",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "numbers_small_as_words",
+   "label": "Spell out one to nine",
+   "hint": "When the number stands alone.",
+   "group": "Wording",
+   "needs": "numbers_as_digits",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "swiss_spelling",
+   "label": "Swiss German spelling",
+   "hint": "Writes ss instead of ß.",
+   "group": "Wording",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "adapt_to_app",
+   "label": "Adapt to the app in use",
+   "hint": "Plain text in terminals and code editors.",
+   "group": "Apps and code",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "developer_mode",
+   "label": "Developer mode",
+   "hint": "Writes spoken file names, casing and symbols as code.",
+   "group": "Apps and code",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "auto",
+   "choices": [
+    {
+     "value": "off",
+     "label": "Off"
+    },
+    {
+     "value": "auto",
+     "label": "In code apps"
+    },
+    {
+     "value": "on",
+     "label": "Always"
+    }
+   ]
+  },
+  {
+   "section": "text",
+   "key": "injection_mode",
+   "label": "Insert text by",
+   "hint": "Automatic picks typing or pasting to suit the app.",
+   "group": "How text goes in",
+   "needs": "",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "auto",
+   "choices": [
+    {
+     "value": "auto",
+     "label": "Automatic"
+    },
+    {
+     "value": "type",
+     "label": "Type with keyboard"
+    },
+    {
+     "value": "paste",
+     "label": "Clipboard paste"
+    }
+   ]
+  },
+  {
+   "section": "text",
+   "key": "key_delay",
+   "label": "Typing delay (milliseconds)",
+   "hint": "Between 1 and 50. Raise it if an app drops letters.",
+   "group": "How text goes in",
+   "needs": "",
+   "datatype": "int",
+   "kind": "text",
+   "value": "2",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "restore_clipboard",
+   "label": "Restore the clipboard",
+   "hint": "Puts back what you had copied before a dictation was pasted.",
+   "group": "How text goes in",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "press_enter_after",
+   "label": "Press Enter afterwards",
+   "hint": "Sends the message in chat apps, so use it with care.",
+   "group": "How text goes in",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "text",
+   "key": "press_enter_delay",
+   "label": "Wait before Enter (seconds)",
+   "hint": "Between 0 and 4. Tap the dictation key to stop it.",
+   "group": "How text goes in",
+   "needs": "press_enter_after",
+   "datatype": "float",
+   "kind": "text",
+   "value": "2.0",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "recording_indicator",
+   "label": "Show the overlay",
+   "hint": "A small meter at the bottom of the screen while Falco listens.",
+   "group": "Recording overlay",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "rune_live_preview",
+   "label": "Show a live transcript",
+   "hint": "Above the overlay. Hidden while words are typed as you speak.",
+   "group": "Recording overlay",
+   "needs": "recording_indicator",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "live_preview_words",
+   "label": "Word by word",
+   "hint": "Shows each word as you say it. English downloads a 194 MB model once; other languages use more CPU.",
+   "group": "Recording overlay",
+   "needs": "rune_live_preview",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_sensitivity",
+   "label": "Meter sensitivity",
+   "hint": "Between 0.5 and 2. Used by the simple overlay.",
+   "group": "Recording overlay",
+   "needs": "recording_indicator",
+   "datatype": "float",
+   "kind": "text",
+   "value": "1.0",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_position",
+   "label": "Position",
+   "hint": "The simple overlay is used only when the usual one can't be shown.",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "center",
+   "choices": [
+    {
+     "value": "bottom-center",
+     "label": "Bottom Center"
+    },
+    {
+     "value": "bottom-left",
+     "label": "Bottom Left"
+    },
+    {
+     "value": "bottom-right",
+     "label": "Bottom Right"
+    },
+    {
+     "value": "center",
+     "label": "Center"
+    },
+    {
+     "value": "left-center",
+     "label": "Left Center"
+    },
+    {
+     "value": "right-center",
+     "label": "Right Center"
+    },
+    {
+     "value": "top-center",
+     "label": "Top Center"
+    },
+    {
+     "value": "top-left",
+     "label": "Top Left"
+    },
+    {
+     "value": "top-right",
+     "label": "Top Right"
+    }
+   ]
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_size",
+   "label": "Size",
+   "hint": "",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "medium",
+   "choices": [
+    {
+     "value": "small",
+     "label": "Small"
+    },
+    {
+     "value": "medium",
+     "label": "Medium"
+    },
+    {
+     "value": "large",
+     "label": "Large"
+    }
+   ]
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_style",
+   "label": "Style",
+   "hint": "",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "orb",
+   "choices": [
+    {
+     "value": "bars",
+     "label": "Bars"
+    },
+    {
+     "value": "orb",
+     "label": "Orb"
+    },
+    {
+     "value": "radial",
+     "label": "Radial"
+    },
+    {
+     "value": "waveform",
+     "label": "Waveform"
+    }
+   ]
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_color_mode",
+   "label": "Color",
+   "hint": "",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "str",
+   "kind": "choice",
+   "value": "custom",
+   "choices": [
+    {
+     "value": "system",
+     "label": "Desktop accent"
+    },
+    {
+     "value": "custom",
+     "label": "Custom color"
+    }
+   ]
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_color",
+   "label": "Custom color",
+   "hint": "In #RRGGBB format.",
+   "group": "Simple overlay",
+   "needs": "indicator_color_mode=custom",
+   "datatype": "str",
+   "kind": "text",
+   "value": "#4db3ff",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_follows_window",
+   "label": "Stay beside the focused window",
+   "hint": "",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_offset_x",
+   "label": "Move sideways (pixels)",
+   "hint": "Negative values move it left.",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "int",
+   "kind": "text",
+   "value": "0",
+   "choices": []
+  },
+  {
+   "section": "appearance",
+   "key": "indicator_offset_y",
+   "label": "Move up or down (pixels)",
+   "hint": "Negative values move it up.",
+   "group": "Simple overlay",
+   "needs": "recording_indicator",
+   "datatype": "int",
+   "kind": "text",
+   "value": "0",
+   "choices": []
+  },
+  {
+   "section": "advanced",
+   "key": "voice_navigation",
+   "label": "Move and select by voice",
+   "hint": "Move the cursor and select text. Experimental.",
+   "group": "Voice control",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "advanced",
+   "key": "open_apps",
+   "label": "Control apps by voice",
+   "hint": "Open apps, switch windows and point with the mouse grid. Experimental.",
+   "group": "Voice control",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "advanced",
+   "key": "log_transcripts",
+   "label": "Write dictated text to the log",
+   "hint": "Off for privacy. Turn it on only while tracking down a problem.",
+   "group": "Troubleshooting",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "false",
+   "choices": []
+  },
+  {
+   "section": "stats",
+   "key": "usage_stats",
+   "label": "Keep usage counts",
+   "hint": "Numbers only. What you say is never stored here.",
+   "group": "Counting",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  },
+  {
+   "section": "stats",
+   "key": "typing_wpm",
+   "label": "Your typing speed (words a minute)",
+   "hint": "Between 10 and 200. Used to estimate the time saved.",
+   "group": "Counting",
+   "needs": "usage_stats",
+   "datatype": "int",
+   "kind": "text",
+   "value": "40",
+   "choices": []
+  },
+  {
+   "section": "updates",
+   "key": "auto_check_updates",
+   "label": "Check for updates automatically",
+   "hint": "Once a day, when Falco starts.",
+   "group": "Updates",
+   "needs": "",
+   "datatype": "bool",
+   "kind": "bool",
+   "value": "true",
+   "choices": []
+  }
+ ],
+ "job": {},
+ "usage": {
+  "today": {
+   "words": 651,
+   "dictations": 78,
+   "time": "5 min",
+   "saved": "10 min"
+  },
+  "week": {
+   "words": 2089,
+   "dictations": 186,
+   "time": "15 min",
+   "saved": "37 min"
+  },
+  "all": {
+   "words": 8741,
+   "dictations": 581,
+   "time": "1 hr 13 min",
+   "saved": "2 hr 25 min"
+  },
+  "streak": 4,
+  "wpm": 119,
+  "daily": [
+   {
+    "day": "Thu",
+    "date": "10 Dec",
+    "words": 310
+   },
+   {
+    "day": "Fri",
+    "date": "11 Dec",
+    "words": 0
+   },
+   {
+    "day": "Sat",
+    "date": "12 Dec",
+    "words": 0
+   },
+   {
+    "day": "Sun",
+    "date": "13 Dec",
+    "words": 82
+   },
+   {
+    "day": "Mon",
+    "date": "14 Dec",
+    "words": 455
+   },
+   {
+    "day": "Tue",
+    "date": "15 Dec",
+    "words": 120
+   },
+   {
+    "day": "Wed",
+    "date": "16 Dec",
+    "words": 0
+   },
+   {
+    "day": "Thu",
+    "date": "17 Dec",
+    "words": 640
+   },
+   {
+    "day": "Fri",
+    "date": "18 Dec",
+    "words": 96
+   },
+   {
+    "day": "Sat",
+    "date": "19 Dec",
+    "words": 0
+   },
+   {
+    "day": "Sun",
+    "date": "20 Dec",
+    "words": 214
+   },
+   {
+    "day": "Mon",
+    "date": "21 Dec",
+    "words": 819
+   },
+   {
+    "day": "Tue",
+    "date": "22 Dec",
+    "words": 309
+   },
+   {
+    "day": "Wed",
+    "date": "23 Dec",
+    "words": 651
+   }
+  ]
+ },
+ "restore_points": [
+  {
+   "label": "Today at 14:02",
+   "path": "/example/1"
+  },
+  {
+   "label": "Yesterday at 09:30",
+   "path": "/example/2"
+  }
+ ],
+ "commands": [
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "comma",
+   "detail": ",",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "period / full stop",
+   "detail": ".",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "question mark",
+   "detail": "?",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "exclamation point / exclamation mark",
+   "detail": "!",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "semicolon",
+   "detail": ";",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "colon",
+   "detail": ":",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "apostrophe",
+   "detail": "'",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "quote",
+   "detail": "quotes around what's between: quote hi quote → “hi”",
+   "note": "Said as a word (\"a quote for the job\", \"to quote him\") it stays the word; a lone one otherwise is a plain \""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "open quote / begin quote",
+   "detail": "“",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "close quote / end quote / unquote",
+   "detail": "”",
+   "note": "\"unquote\" and \"end quote\" with no quote open stay the words (\"the end quote\")"
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "quote unquote",
+   "detail": "“next word”",
+   "note": "a quote unquote expert → a “expert”"
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "hyphen / dash",
+   "detail": "-",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "em dash",
+   "detail": "—",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Punctuation",
+   "phrase": "dot dot dot / ellipsis",
+   "detail": "…",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "open parenthesis",
+   "detail": "(",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "close parenthesis",
+   "detail": ")",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "open bracket",
+   "detail": "[",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "close bracket",
+   "detail": "]",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "open brace",
+   "detail": "{",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Brackets",
+   "phrase": "close brace",
+   "detail": "}",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "new line / newline / return / line break",
+   "detail": "line break",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "new paragraph / paragraph break",
+   "detail": "double line break",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "press tab",
+   "detail": "tab character (just tab is the word)",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "press tab / press the tab key",
+   "detail": "at the end: presses the Tab key, to the next box in a form (in Claude Desktop, four spaces)",
+   "note": "Help → Writing → Filling in a form has the steps"
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "soft break / soft line",
+   "detail": "three spaces",
+   "note": ""
+  },
+  {
+   "group": "Dictation",
+   "section": "Formatting",
+   "phrase": "press enter / hit enter",
+   "detail": "at the end: types it, then presses Enter",
+   "note": "It sends a chat message or runs a command. literal press enter types the words"
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal period / the word period",
+   "detail": "\"period\" (not .)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal comma / the word comma",
+   "detail": "\"comma\" (not ,)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal press tab",
+   "detail": "\"press tab\" (not a tab character)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal new line / the word new line",
+   "detail": "\"new line\" (not a line break)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal question mark",
+   "detail": "\"question mark\" (not ?)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Dictation",
+   "section": "Literal Words",
+   "phrase": "literal exclamation point",
+   "detail": "\"exclamation point\" (not !)",
+   "note": "Say literal or the word before a punctuation or line-break word to type the word itself. It works with: period, comma, press tab, newline, new line, return, line break, new paragraph, paragraph break, question mark, exclamation point, exclamation mark, semicolon, colon, apostrophe, quote, hyphen, dash, ellipsis, dot dot dot. literal before a command from Select and Move, Apps and Windows, Keys and Web or Sound and System types its words too (literal open Firefox)."
+  },
+  {
+   "group": "Fixing",
+   "section": "Undo",
+   "phrase": "delete last word / undo last word / remove last word",
+   "detail": "delete the last word you dictated",
+   "note": ""
+  },
+  {
+   "group": "Fixing",
+   "section": "Undo",
+   "phrase": "delete last sentence / undo last sentence",
+   "detail": "delete back to the previous sentence",
+   "note": ""
+  },
+  {
+   "group": "Fixing",
+   "section": "Undo",
+   "phrase": "delete last paragraph / undo last paragraph",
+   "detail": "delete back to the last line break",
+   "note": ""
+  },
+  {
+   "group": "Fixing",
+   "section": "Undo",
+   "phrase": "delete last 3 words / undo last two sentences",
+   "detail": "counted undo (1 to 10, in words or digits)",
+   "note": ""
+  },
+  {
+   "group": "Fixing",
+   "section": "Clear the Whole Box",
+   "phrase": "delete everything / delete all / clear everything / clear all / undo everything / undo all",
+   "detail": "empty the whole box, including text Falco didn't type; in a terminal, the line you're typing",
+   "note": "It presses Ctrl+A then Backspace; in a terminal, Ctrl+E then Ctrl+U"
+  },
+  {
+   "group": "Fixing",
+   "section": "Fixing a Word",
+   "phrase": "fix that word / fix that / fix a word / fix the word / fix this word / fix the last word",
+   "detail": "open Fix a Word on what you just said, to teach Falco the right spelling for next time",
+   "note": ""
+  },
+  {
+   "group": "Fixing",
+   "section": "Changing Your Mind",
+   "phrase": "no wait / I mean / make that / scratch that / not that / no / or rather",
+   "detail": "correct yourself mid-sentence: \"meet on Monday, no, Tuesday\" → \"meet on Tuesday\"; \"use red paint, not that, blue paint\" → \"use blue paint\"",
+   "note": "Enable Refine dictation in Settings → Refiner (Fix self-corrections with AI in compatibility Settings → Advanced). Missing AI files need a one-time download of about {ai_size}. Say the replacement before releasing the dictation key; ordinary negations such as ‘no problem’ are kept."
+  },
+  {
+   "group": "Editing",
+   "section": "Command Mode",
+   "phrase": "make this shorter / turn this into an email / add a friendly opening",
+   "detail": "select text, then press the Command Mode shortcut, say the change, and press it again: the AI rewrites the selection",
+   "note": "Turn it on under Preferences → General; its AI is under Advanced (Settings → Refiner in the dashboard)"
+  },
+  {
+   "group": "Editing",
+   "section": "Command Mode",
+   "phrase": "write a reply saying I'll be late / a short note about the deploy / write two sentences about why walking helps",
+   "detail": "with nothing selected, the AI writes it at the cursor",
+   "note": ""
+  },
+  {
+   "group": "Editing",
+   "section": "Command Mode",
+   "phrase": "search the web for train times / open Firefox",
+   "detail": "voice commands work here too; with nothing selected they run instead of a draft",
+   "note": ""
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "make this more formal / fix the grammar / make it friendlier",
+   "detail": "the AI rewrites the selected text: hold Shift with your dictation key as you say it",
+   "note": "Voice editing Help → Writing has the details"
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "make this all caps / make this lower case / make this title case / indent this / unindent this",
+   "detail": "the same way, done exactly, without the AI",
+   "note": "Voice editing"
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "make this a bulleted list / make this a numbered list",
+   "detail": "each line a point, without the AI",
+   "note": "Voice editing One paragraph goes to the AI, which decides where the points are"
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "remove the commas / remove the word testing / remove the bullets / delete this",
+   "detail": "takes out just that, or the whole selection",
+   "note": "Voice editing"
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "make this bold / make this italic / underline this",
+   "detail": "presses the app's own shortcut, in LibreOffice and other word processors",
+   "note": "Voice editing Font, size and colour can't be changed by voice"
+  },
+  {
+   "group": "Editing",
+   "section": "Editing by Voice",
+   "phrase": "edit that, make it shorter",
+   "detail": "right after dictating, no keys: changes it",
+   "note": "Voice editing"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "select that / select the last sentence / select the last 3 words / select the last paragraph",
+   "detail": "select what you just said",
+   "note": "Select and move"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "select all / select the line / select the next word / select the previous 2 words / select the next line / select the previous line",
+   "detail": "select on the screen",
+   "note": "Select and move"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "select to the end of the line / select to the start of the line / select to the end / select to the top",
+   "detail": "select from the cursor to there",
+   "note": "Select and move"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "go to the end of the line / go to the start of the line / go to the end / go to the start",
+   "detail": "move the cursor there",
+   "note": "Select and move"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "go back 3 words / go forward a word / next word / previous word / go back 2 letters / go forward 4 characters / go up 2 lines / go down a line",
+   "detail": "move the cursor",
+   "note": "Select and move"
+  },
+  {
+   "group": "Editing",
+   "section": "Select and Move",
+   "phrase": "unselect / clear the selection",
+   "detail": "drop the selection",
+   "note": "Select and move"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "open Firefox / launch Firefox / start Firefox",
+   "detail": "opens it, or brings its window to the front",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "open another Firefox / open new Firefox",
+   "detail": "starts a second one",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "open Firefox Flatpak / open Firefox Snap / open Firefox AppImage",
+   "detail": "that copy of it, when you have more than one",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "open the browser / open email / open files / open the text editor / open the terminal",
+   "detail": "the app your desktop uses for that",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "switch to Firefox",
+   "detail": "brings its window to the front",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "close Firefox / close all Firefox",
+   "detail": "closes its window (all of them); an app with unsaved work asks to save first",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Apps",
+   "phrase": "minimize Firefox / maximize Firefox / restore Firefox",
+   "detail": "its window, by name",
+   "note": "Apps, windows, keys and the mouse by voice Any app on the computer, by the name in its menu entry."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "close window / close this window",
+   "detail": "closes it; an app with unsaved work asks to save first",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "minimize window / maximize window / restore window",
+   "detail": "hides it, fills the screen, or puts it back",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "snap left / snap right / snap top / snap bottom / move window to the left",
+   "detail": "fills that half of the screen",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "snap top left / snap top right / snap bottom left / snap bottom right",
+   "detail": "fills that quarter",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "center window / centre window / move window to the center",
+   "detail": "moves it to the middle",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Window You're In",
+   "phrase": "move window to the other screen",
+   "detail": "moves it to your other screen (with two or more)",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "mouse grid / show grid",
+   "detail": "numbers each part of the screen (a second screen carries on from 10)",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "five / number five",
+   "detail": "zooms into that part, with a new grid inside it",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "click / double click / right click / middle click",
+   "detail": "clicks the middle of what the grid shows",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "click five / right click 3",
+   "detail": "clicks that part straight away",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "move here / move five",
+   "detail": "puts the pointer there without clicking",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "left / right 3 / up / down two",
+   "detail": "moves the click dot a little (a number moves it more)",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "cancel / close grid / hide grid",
+   "detail": "closes the grid",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "The Mouse",
+   "phrase": "left click / right click / double click / middle click",
+   "detail": "with no grid: clicks where the pointer is",
+   "note": "Apps, windows, keys and the mouse by voice Where the desktop's own zoom can be used (KDE, GNOME, Cinnamon) it zooms in about three times on the part you say, and goes back after the click. The pointer hides while the grid shows; a dot marks the spot. With no grid showing, a bare number or click is typed as a word. The grid closes by itself after a minute, a click, Esc, or anything else you dictate. If the pointer can't be put exactly there, nothing is clicked."
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Desktops",
+   "phrase": "show desktop",
+   "detail": "hides the windows; say it again to bring them back",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Desktops",
+   "phrase": "show all windows",
+   "detail": "every window at once, to pick one",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Desktops",
+   "phrase": "next desktop / previous desktop / switch to desktop two / go to desktop three",
+   "detail": "changes the desktop (one to nine)",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Apps and Windows",
+   "section": "Desktops",
+   "phrase": "move window to desktop two / move window to the next desktop / move window to the previous desktop",
+   "detail": "sends the window you're in there",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Tabs and Pages",
+   "phrase": "new tab / close tab / next tab / previous tab / reopen tab",
+   "detail": "in a browser or any app with tabs",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Tabs and Pages",
+   "phrase": "go back a page / go forward a page / reload the page / refresh the page",
+   "detail": "back, forward, reload",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Tabs and Pages",
+   "phrase": "page up / page down / go to the top / go to the bottom",
+   "detail": "a screen at a time, or all the way",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Tabs and Pages",
+   "phrase": "scroll down / scroll up / scroll down 5",
+   "detail": "scrolls what's under the mouse pointer; a number scrolls more",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Tabs and Pages",
+   "phrase": "find on page",
+   "detail": "opens the page's search",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Everyday Keys",
+   "phrase": "save the file / select all / copy the selection / paste it / press escape",
+   "detail": "presses the key in the window you're in",
+   "note": "Apps, windows, keys and the mouse by voice One word alone (copy, paste, save) is typed: people say those as answers."
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Addresses and Search",
+   "phrase": "go to youtube dot com",
+   "detail": "opens the address; in a browser, in that tab",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Keys and Web",
+   "section": "Addresses and Search",
+   "phrase": "web search cheap tires",
+   "detail": "your browser's own search, in a new tab",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Sound and Music",
+   "phrase": "volume up / volume down / volume up 3 / turn down the volume",
+   "detail": "louder or quieter; a number for more steps",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Sound and Music",
+   "phrase": "mute sound / unmute sound",
+   "detail": "turns the sound off or on",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Sound and Music",
+   "phrase": "pause music / play music / resume the music",
+   "detail": "the player that's playing, or the paused one",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Sound and Music",
+   "phrase": "next track / previous track / next song",
+   "detail": "in that player",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Lock, Screenshots and Help",
+   "phrase": "lock screen / lock the computer",
+   "detail": "your desktop's own lock; the ready beep means it's locked",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Lock, Screenshots and Help",
+   "phrase": "take a screenshot",
+   "detail": "the whole screen, saved to your screenshots folder",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Lock, Screenshots and Help",
+   "phrase": "take a screenshot of this window / screenshot this window / screenshot the window / take a window screenshot",
+   "detail": "just the window you're in (GNOME and Pop!_OS: pick it in the screenshot tool)",
+   "note": "Apps, windows, keys and the mouse by voice"
+  },
+  {
+   "group": "Sound and System",
+   "section": "Lock, Screenshots and Help",
+   "phrase": "what can I say / show the voice commands",
+   "detail": "opens this list",
+   "note": "Apps, windows, keys and the mouse by voice"
+  }
+ ]
+}

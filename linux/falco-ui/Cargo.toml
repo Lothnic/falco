@@ -1,0 +1,54 @@
+[package]
+name = "falco-ui"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+# On its own: not part of the repository's Phonon workspace.
+[workspace]
+
+[[bin]]
+name = "phonon-window"
+path = "src/bin/phonon-window.rs"
+
+[[bin]]
+name = "phonon-overlay"
+path = "src/bin/phonon-overlay/main.rs"
+
+[dependencies]
+anyhow = "1"
+futures = "0.3"
+gpui = "0.3.0"
+gpui_platform = { version = "0.3.0", features = ["wayland", "x11"] }
+gpui-base = "1.1.0"
+gpui-component = "1.1.0"
+gpui-kit-assets = "1.1.0"
+libc = "0.2"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The overlay alone. It draws its own pixels, so that a program which waits all
+# day does not hold a graphics driver.
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash", "fontconfig"] }
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+x11rb = { version = "0.13", features = ["randr", "resource_manager", "shape"] }
+
+[dev-dependencies]
+gpui = { version = "0.3.0", features = ["test-support"] }
+gpui_platform = { version = "0.3.0", features = ["test-support"] }
+gpui_renderer_wgpu = { version = "0.3.0", features = ["test-support"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+strip = true
+lto = "thin"

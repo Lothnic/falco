@@ -10,7 +10,7 @@ from evdev import ecodes
 from localdictation import (ai_cleanup, commands_reference, config, help_text, history,
                             hotkey_claims, hotkey_keys, hotkeys, pipeline, recording_state,
                             ui_settings, voice_actions, voice_edit)
-from localdictation.rune_indicator import RuneIndicator
+from localdictation.overlay_indicator import OverlayIndicator
 
 
 def test_command_mode_is_off_by_default():
@@ -97,19 +97,19 @@ def test_command_combo_is_ignored_during_dictation(monkeypatch):
     assert stopped == []
 
 
-def test_rune_indicator_labels_a_command_recording():
-    indicator = object.__new__(RuneIndicator)
+def test_overlay_labels_a_command_recording():
+    indicator = object.__new__(OverlayIndicator)
     sent = []
     indicator._send = sent.append
     indicator.set_command()
     assert sent == ["command"]
 
 
-def test_rune_fixture_has_command_mode():
+def test_dashboard_fixture_has_command_mode():
     fixture = json.loads(
-        (Path(__file__).parent.parent / "rune-overlay" / "fixtures" / "settings.json")
+        (Path(__file__).parent.parent / "falco-ui" / "fixtures" / "snapshot.json")
         .read_text(encoding="utf-8"))
-    rows = {row["key"]: row for row in fixture}
+    rows = {row["key"]: row for row in fixture["settings"]}
     assert rows["command_mode"]["value"] == "false"
     assert rows["command_hotkey"]["value"] == "Ctrl+Alt+C"
 

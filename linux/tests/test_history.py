@@ -78,3 +78,22 @@ def test_without_a_private_session_folder_nothing_is_written(tmp_path, monkeypat
     monkeypatch.setattr(history, "history_path", lambda: None)
     history.add_entry("should not be written anywhere")
     assert history.get_entries() == []
+
+
+def test_the_list_knows_when_each_dictation_was_said(monkeypatch):
+    monkeypatch.setattr(history.time, "time", lambda: 1000.7)
+    history.add_entry("first")
+    monkeypatch.setattr(history.time, "time", lambda: 1060.2)
+    history.add_entry("second")
+    assert history.get_timed_entries() == [{"text": "second", "at": 1060}, {"text": "first", "at": 1000}]
+
+
+def test_a_list_from_before_2_8_is_kept_without_times():
+    path = history.history_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(["said yesterday"], f)
+    history.add_entry("said now")
+    timed = history.get_timed_entries()
+    assert [entry["text"] for entry in timed] == ["said now", "said yesterday"]
+    assert timed[1]["at"] is None and timed[0]["at"]

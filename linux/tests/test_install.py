@@ -28,7 +28,7 @@ def install_env(tmp_path):
                PHONON_DESKTOP_DIR=str(tmp_path / "desktop"))
     import tomllib
     version = tomllib.loads((ROOT / "linux/pyproject.toml").read_text())["tool"]["poetry"]["version"]
-    cache = Path(env["PHONON_INSTALL_BASE"]) / "rune" / version
+    cache = Path(env["PHONON_INSTALL_BASE"]) / "ui" / version
     cache.mkdir(parents=True)
     (cache / "VERSION").write_text(version)
     for name in ("phonon-window", "phonon-overlay"):
@@ -135,7 +135,7 @@ esac
         assert len(requests) == 1
 
 
-def test_rune_launcher_preserves_cli_and_explicit_legacy_mode(install_env):
+def test_dashboard_launcher_preserves_cli_and_explicit_legacy_mode(install_env):
     result = run_installer(LOCAL_INSTALLER, install_env)
     assert result.returncode == 0, result.stderr
     launcher = (Path(install_env["PHONON_BIN_DIR"]) / "falco").resolve()
@@ -239,4 +239,6 @@ def test_an_upgrade_keeps_only_the_new_and_the_previous_release(install_env):
     assert sorted(p.name for p in (base / "releases").iterdir()) == sorted([new.name, "2.6.1"])
     import tomllib
     version = tomllib.loads((ROOT / "linux/pyproject.toml").read_text())["tool"]["poetry"]["version"]
-    assert sorted(p.name for p in (base / "rune").iterdir()) == sorted([version, "2.6.1"])
+    # The previous release still links to its dashboard under the old name.
+    assert [p.name for p in (base / "rune").iterdir()] == ["2.6.1"]
+    assert [p.name for p in (base / "ui").iterdir()] == [version]

@@ -12,7 +12,7 @@ REF="${FALCO_REF-}"
 REF_IS_TAG=0
 ASSUME_YES=0
 SKIP_DEPS=0
-WITH_RUNE=0
+WITH_UI=0
 TMP_DIR=""
 
 say() {
@@ -34,7 +34,7 @@ Usage: install.sh [options]
 Options:
   -y, --yes        Install required system packages without asking.
       --no-deps    Skip system packages; install them yourself first.
-      --with-rune  Build Rune locally instead of using the matching release bundle.
+      --with-ui    Build the dashboard locally instead of using the matching release bundle.
       --ref REF    Install a branch, tag, or commit (default: latest release).
   -h, --help       Show this help.
 
@@ -46,7 +46,7 @@ Environment:
 
 Examples:
   curl -fsSL https://falco.lothnic.dev/install.sh | bash
-  curl -fsSL https://falco.lothnic.dev/install.sh | bash -s -- --with-rune
+  curl -fsSL https://falco.lothnic.dev/install.sh | bash -s -- --with-ui
 EOF
 }
 
@@ -55,7 +55,7 @@ parse_args() {
         case "$1" in
             -y | --yes) ASSUME_YES=1 ;;
             --no-deps) SKIP_DEPS=1 ;;
-            --with-rune) WITH_RUNE=1 ;;
+            --with-ui | --with-rune) WITH_UI=1 ;;
             --ref)
                 (($# >= 2)) || die "--ref needs a value"
                 [[ -n "$2" ]] || die "--ref needs a value"
@@ -100,7 +100,8 @@ apt_missing_packages() {
     for package in \
         python3 python3-venv python3-pip python3-gi python3-gi-cairo \
         python3-dbus python3-evdev gir1.2-gtk-3.0 \
-        gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard; do
+        gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard \
+        libxkbcommon-x11-0; do
         if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null |
             grep -q 'ok installed'; then
             printf '%s\n' "$package"
@@ -171,6 +172,7 @@ Install the dependencies yourself and rerun with --no-deps."
                 python3 python3-pip python3-gobject python3-cairo
                 python3-dbus python3-evdev gtk3
                 libayatana-appindicator-gtk3 portaudio wl-clipboard
+                libxkbcommon-x11
             )
             confirm_packages "dnf" "${packages[@]}"
             sudo dnf install -y "${packages[@]}" </dev/null
@@ -179,7 +181,7 @@ Install the dependencies yourself and rerun with --no-deps."
             packages=(
                 python python-pip python-gobject python-cairo python-dbus
                 python-evdev gtk3 libayatana-appindicator portaudio
-                wl-clipboard
+                wl-clipboard libxkbcommon-x11
             )
             confirm_packages "pacman" "${packages[@]}"
             sudo pacman -S --needed --noconfirm "${packages[@]}" </dev/null
@@ -189,6 +191,7 @@ Install the dependencies yourself and rerun with --no-deps."
                 python3 python3-pip python3-gobject python3-cairo
                 python3-dbus-python python3-evdev gtk3
                 libayatana-appindicator3-1 portaudio wl-clipboard
+                libxkbcommon-x11-0
             )
             confirm_packages "zypper" "${packages[@]}"
             sudo zypper --non-interactive install "${packages[@]}" </dev/null
@@ -260,21 +263,20 @@ download_source() {
         die "The downloaded archive did not contain linux/install.sh."
 }
 
-build_rune() {
-    ((WITH_RUNE)) || return 0
+build_ui() {
+    ((WITH_UI)) || return 0
 
     command -v cargo >/dev/null 2>&1 ||
-        die "--with-rune needs Rust 1.99.1 or newer.
-Install Rust from https://rustup.rs, or rerun without --with-rune."
+        die "--with-ui needs Rust 1.100.1 or newer.
+Install Rust from https://rustup.rs, or rerun without --with-ui."
 
-    say "Building the Rune dashboard and overlay (this can take a while)…"
+    say "Building the dashboard and overlay (this can take a while)…"
     (
-        cd "$SOURCE_DIR"
-        cargo build --release --locked \
-            --manifest-path linux/rune-overlay/Cargo.toml \
-            --target-dir linux/rune-overlay/target
-        sed -n 's/^version = "\([0-9.]*\)"$/\1/p' linux/pyproject.toml > linux/rune-overlay/target/release/VERSION
-    ) </dev/null || die "The Rune build failed. Rerun without --with-rune for the GTK tray."
+        # Older releases keep the dashboard in linux/rune-overlay.
+        cd "$SOURCE_DIR/linux/falco-ui" 2>/dev/null || cd "$SOURCE_DIR/linux/rune-overlay"
+        cargo build --release --locked --target-dir target
+        sed -n 's/^version = "\([0-9.]*\)"$/\1/p' ../pyproject.toml > target/release/VERSION
+    ) </dev/null || die "The dashboard build failed. Rerun without --with-ui for the GTK tray."
 }
 
 run_installer() {
@@ -295,7 +297,7 @@ main() {
     trap 'rm -rf -- "$TMP_DIR"' EXIT
     resolve_ref
     download_source
-    build_rune
+    build_ui
     run_installer
 }
 

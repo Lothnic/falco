@@ -1,9 +1,9 @@
 # Falco
 
-Current release: **2.7.1 — No stray Russian letters**. Falco is in active development and not
+Current release: **0.3.0 — Major UI overhaul**. Falco is in active development and not
 yet stable; version 1.0 will be the first stable release.
 
-An experimental community Linux dictation app built on [TuxTalk](https://github.com/ronb1964/TuxTalk), using the separately distributed [Phonon refiner](https://huggingface.co/Infatoshi/phonon-refiner-1.7b) for local transcript cleanup. This is not an official Phonon or TuxTalk release. Its tray and service are adapted from TuxTalk, with a Rune dashboard and recording overlay.
+An experimental community Linux dictation app built on [TuxTalk](https://github.com/ronb1964/TuxTalk), using the separately distributed [Phonon refiner](https://huggingface.co/Infatoshi/phonon-refiner-1.7b) for local transcript cleanup. This is not an official Phonon or TuxTalk release. Its tray and service are adapted from TuxTalk, with a new dashboard and recording overlay.
 
 [Website](https://falco.lothnic.dev) · [Main README](../README.md)
 
@@ -14,15 +14,24 @@ offers Minimal, Casual, Formal, AI prompt, and Match the focused app. App
 matching uses the desktop's application ID and defaults to Minimal when
 Falco can't identify the app.
 
+## Falco 0.3.0 — Major UI overhaul
+
+0.3.0 is newer than 2.7: the numbers go back to 0 because Falco is still in
+development. The dashboard is rebuilt with
+[GPUI](https://github.com/zed-industries/gpui), the recording overlay is new, and
+Falco holds far less memory while it waits. One window holds Dictations,
+Words, Commands and Settings, with your dictation key and Falco's state always in
+view. It is dark unless you choose another theme in **Settings → General**. The
+**Appearance** settings are now **Overlay**, and the **Recent** tab is now
+**Dictations**.
+
+[0.3.0 release notes](../docs/releases/v0.3.0.md)
+
 ## Falco 2.7.1 — No stray Russian letters
 
 Hindi words, and sometimes unclear English ones, could be typed in Russian
 letters. Falco now stops the speech model from choosing Russian or Greek letters
 unless you use a language written in them.
-
-**Falco is still in development, so the next major release will be 0.3.** Numbers
-like 2.7 suggest a stable app, and it isn't one yet; 1.0 will be. Install 2.7.1
-first: older versions will not offer you 0.3.
 
 [2.7.1 release notes](../docs/releases/v2.7.1.md)
 
@@ -31,7 +40,7 @@ first: older versions will not offer you 0.3.
 In English, each word is typed into the focused app as you say it, and each
 phrase is replaced by its final text when you pause. On by default, including
 after an upgrade; turn it off with **Settings → Audio → Type words as you
-speak**. [How it works](#experimental-rune-recording-overlay)
+speak**. [How it works](#recording-overlay-and-live-typing)
 
 The recording overlay is redesigned, login starts dictation without opening the
 window, and the installer keeps only the new release and the previous one.
@@ -55,15 +64,15 @@ uses your existing refiner files. [Usage and limitations](../docs/spoken-correct
 
 ## Falco 2.6.1 — Faster refinement
 
-After Phonon is ready, Rune offers an optional **215 MB** DFlash2 download in
-Overview or Settings. **Not now**, Esc and Close remember your choice without
+After Phonon is ready, Falco offers an optional **215 MB** DFlash2 download when
+you open the dashboard. **Not now**, Esc and Close remember your choice without
 downloading. **Download & enable** runs a cancellable download, then enables the
 drafter only after success. Restart dictation when ready to use it. Failed or
 cancelled attempts keep acceleration off and can be retried in Settings → Refiner.
 The offer waits for recordings, downloads and unsaved settings; it never opens
 a second window or interrupts another app. Existing enabled choices are kept.
 
-This patch fixes Rune model downloads failing because their cancellation token
+This patch fixes dashboard model downloads failing because their cancellation token
 was missing `wait()`. Download errors now retain the underlying cause, and a
 finished operation clears the stale “Working…” notice.
 
@@ -81,14 +90,12 @@ selection. With nothing selected, say what to write and the local AI drafts it a
 the cursor. Voice commands such as **open Firefox** still run, and no text leaves
 the machine.
 
-Turn it on under **Settings → General** in Rune or GTK
+Turn it on under **Settings → General** in the dashboard or GTK
 Preferences. It is off by default, so existing dictation and voice editing keep
 their current behaviour. Like voice editing, Command Mode needs a Wayland session
 and does not automatically submit drafts.
 
-Rune remains the primary dashboard for settings, words, usage, updates and
-backups, with the dark slate-and-mint appearance. The GTK compatibility interface
-is still available with `FALCO_LEGACY_UI=1`.
+The GTK compatibility interface is available with `FALCO_LEGACY_UI=1`.
 
 [2.6.0 release notes](../docs/releases/v2.6.0.md)
 
@@ -101,7 +108,7 @@ and cue handling](../docs/spoken-corrections.md).
 
 ### Refiner edition features
 
-**Settings → Refiner → Accelerate Phonon refinement**
+**Settings → Refiner → Faster Phonon**
 downloads a matching DFlash2 drafter (215 MB) beside the existing refiner.
 It proposes blocks of tokens that Phonon verifies before using them. This
 option is off by default and applies only to Phonon; Gemma and Llama keep
@@ -109,7 +116,7 @@ their usual decoding. Speed varies with the device and transcript length.
 Turn it off if slower. A startup or warm-up failure retries with ordinary
 decoding automatically.
 
-With live typing off, **Show live transcript** also shows the refiner's provisional
+With live typing off, **Show a live transcript** also shows the refiner's provisional
 output during **Finishing…**. With **Start typing sooner** and CPU Parakeet,
 refinement streams during speech pauses too. These previews can change as
 more speech arrives. The focused app receives completed text after the usual
@@ -141,11 +148,11 @@ curl -fsSL https://falco.lothnic.dev/install.sh | bash
 
 It uses apt, dnf, pacman, or zypper for the system packages, then installs
 Falco under `~/.local/share/falco-app` and adds `~/.local/bin/falco`. Linux
-x86_64 gets matching, checksum-verified Rune binaries (Ubuntu 24.04 / glibc
-2.39 or newer). To build the UI locally instead (Rust 1.99.1 or newer), use:
+x86_64 gets a matching, checksum-verified dashboard and overlay (Ubuntu 24.04 / glibc
+2.39 or newer). To build them locally instead (Rust 1.100.1), use:
 
 ```sh
-curl -fsSL https://falco.lothnic.dev/install.sh | bash -s -- --with-rune
+curl -fsSL https://falco.lothnic.dev/install.sh | bash -s -- --with-ui
 ```
 
 The installer uses the latest published release tag and falls back to the
@@ -177,7 +184,7 @@ dependencies are declared, so `apt` names anything missing instead of the app
 failing to start later.
 
 ```sh
-./packaging/build-deb.sh          # add --with-rune once Rune is built
+./packaging/build-deb.sh          # add --with-ui once the dashboard is built
 sudo apt install ./dist/falco_*.deb
 ```
 
@@ -190,14 +197,14 @@ above). Continuous integration builds and installs it on every push.
 Install the system dependencies (package names vary on other distributions):
 
 ```sh
-sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo python3-dbus python3-evdev gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard
+sudo apt install python3 python3-venv python3-pip python3-gi python3-gi-cairo python3-dbus python3-evdev gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 libportaudio2 wl-clipboard libxkbcommon-x11-0
 ```
 
-Run `./install.sh` from this directory. It downloads the exact release's Rune
-bundle on Linux x86_64, then installs the source, Python dependencies, command
-and application launcher in your user account. An unavailable or incompatible
-bundle falls back to GTK. To build Rune locally, run
-`./linux/packaging/build-rune-bundle.sh` from the repository root before installing.
+Run `./install.sh` from this directory. It downloads the exact release's
+dashboard bundle on Linux x86_64, then installs the source, Python dependencies,
+command and application launcher in your user account. An unavailable or
+incompatible bundle falls back to GTK. To build the dashboard locally, run
+`./linux/packaging/build-ui-bundle.sh` from the repository root before installing.
 Then start **Falco** from your applications. First-run setup configures typing
 permissions, a hotkey and a speech model. In **Settings → Refiner**, enable
 **Refine dictation** to download the local refiner. Avoid running an older
@@ -215,11 +222,13 @@ Models and inference engines are downloaded separately and have their own licens
 
 This is an early source package. Its transcription and cleanup components have been tested on Ubuntu, but the packaged application still needs broader end-to-end testing across desktop environments. The experimental type-at-pause and voice-editing features do not provide the full Phonon refinement pipeline.
 
-## Experimental Rune recording overlay
+## Recording overlay and live typing
 
-With the Rune bundle installed, the Rune recording sidecar shows a sound-responsive **Listening** indicator and a **Finishing…**
-state while a dictation is processed. If the sidecar cannot start or cannot
-show an overlay, the existing GTK recording indicator remains available.
+While the microphone is on, a small blue meter at the bottom of the primary
+display follows your voice. It turns black, with moving dots, while a dictation is
+processed, and carries the word **Command** in Command Mode. It never takes focus,
+and clicks pass through it. If it cannot start or cannot be shown, the GTK
+recording indicator is used instead.
 
 In English, **Type words as you speak** (**Settings → Audio**) types each word
 into the focused app as you say it, and replaces the phrase with its cleaned-up
@@ -236,17 +245,18 @@ that differs is replaced. With Parakeet on a graphics card, cleanup starts a
 quarter of a second into a pause, before the phrase ends.
 
 With that off, or in another language, the overlay can show provisional words
-while recording instead: enable **Show live transcript** under **Settings →
-Appearance**. This setting is off by default. It uses Parakeet on the CPU and works alongside Type at pause as
+while recording instead: enable **Show a live transcript** under **Settings →
+Overlay**. This setting is off by default. It uses Parakeet on the CPU and works alongside Type at pause as
 well as with dictations inserted at release. The overlay keeps a short draft
 in memory for the current recording. Falco runs the usual full transcription
 and optional refinement at release.
 
-The installer stores Rune under `~/.local/share/falco-app/rune/<version>` and
-links each release to its matching UI. It never reuses an older dashboard.
-Without compatible Rune binaries, the launcher uses the GTK tray.
+The installer stores the dashboard and overlay under
+`~/.local/share/falco-app/ui/<version>` and links each release to its matching
+copy. It never reuses an older one. Without compatible binaries, the launcher uses
+the GTK tray.
 
-Search your session's dictations in the Rune dashboard's **Recent** tab.
+Search your session's dictations in the dashboard's **Dictations** tab.
 
 ## Start typing sooner
 
@@ -369,18 +379,23 @@ The entry point is `cli.py`, which answers `transcribe` without importing GTK
 and hands everything else to the tray unchanged. That is why it works over SSH
 and in a container with no display.
 
-To try it, install Rust 1.99.1 or newer and build the pinned Rune revision:
+## Building the dashboard and overlay
+
+Both are in one Rust crate, `linux/falco-ui`. The dashboard uses GPUI. The overlay
+draws its own pixels, so that a program which waits all day holds about 1 MB instead
+of a graphics driver. `rustup` picks up the
+pinned Rust 1.100.1 when you run it from that folder:
 
 ```sh
-cargo build --release --locked --manifest-path linux/rune-overlay/Cargo.toml
-# Install the app after building, or run the overlay alongside an existing installation:
-PHONON_RUNE_OVERLAY="$PWD/linux/rune-overlay/target/release/phonon-overlay" falco
+cd linux/falco-ui
+cargo build --release --locked
+# Try them with an existing installation. Quit the running copy first.
+PHONON_UI_BINARY="$PWD/target/release/phonon-window" \
+PHONON_OVERLAY="$PWD/target/release/phonon-overlay" falco
 ```
 
-Run these commands from the repository root, after installing the app with
-`linux/install.sh`. Quit any already-running copy first. The first build
-fetches Rune and its Rust dependencies. The overlay uses XWayland when a
-`DISPLAY` is present, which keeps it non-activating on GNOME Wayland. It is
-currently anchored at the bottom of the primary display; the GTK position,
-style, and size settings do not apply to Rune. This is an experimental opt-in,
-not yet a replacement for the established indicator on every desktop.
+The overlay uses XWayland when a `DISPLAY` is present, which keeps it from taking
+focus on GNOME Wayland, and the layer shell on Wayland desktops without one. It sits at the bottom of the primary display. The position,
+style and size under **Settings → Overlay → Simple overlay** apply only to the GTK
+indicator. If the window does not open on your graphics driver, start Falco with
+`FALCO_LEGACY_UI=1` to use the GTK one.

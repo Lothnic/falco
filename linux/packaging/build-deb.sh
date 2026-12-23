@@ -2,7 +2,7 @@
 # Build Falco's .deb: a system-wide install under /usr that the receiving
 # machine's package manager owns, so upgrades and removal go through apt.
 #
-#   ./packaging/build-deb.sh [--with-rune]
+#   ./packaging/build-deb.sh [--with-ui]
 #
 # The .deb carries the Python source and a virtual environment built against
 # the system's Python, the way install.sh's per-user install does. The system
@@ -16,10 +16,10 @@ set -euo pipefail
 
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 out_dir="$(realpath -m -- "${FALCO_DEB_OUT:-$source_dir/dist}")"
-with_rune=0
+with_ui=0
 for arg in "$@"; do
     case "$arg" in
-        --with-rune) with_rune=1 ;;
+        --with-ui) with_ui=1 ;;
         -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) printf 'Unknown option: %s\n' "$arg" >&2; exit 2 ;;
     esac
@@ -62,12 +62,12 @@ else
     "$pkg/usr/lib/falco/.venv/bin/python" -m pip install --quiet "$pkg/usr/lib/falco"
 fi
 
-if [[ "$with_rune" == 1 ]]; then
-    install -D -m 644 "$source_dir/rune-overlay/target/release/VERSION" "$pkg/usr/lib/falco/bin/VERSION"
+if [[ "$with_ui" == 1 ]]; then
+    install -D -m 644 "$source_dir/falco-ui/target/release/VERSION" "$pkg/usr/lib/falco/bin/VERSION"
     for binary in phonon-overlay phonon-window; do
-        built="$source_dir/rune-overlay/target/release/$binary"
+        built="$source_dir/falco-ui/target/release/$binary"
         [[ -x "$built" ]] ||
-            { printf 'Missing %s; build Rune first (see linux/README.md).\n' "$built" >&2; exit 1; }
+            { printf 'Missing %s; build the dashboard first (see linux/README.md).\n' "$built" >&2; exit 1; }
         install -D -m 755 "$built" "$pkg/usr/lib/falco/bin/$binary"
     done
 fi
@@ -80,7 +80,7 @@ set -e
 release_dir="/usr/lib/falco"
 unset PYTHONHOME PYTHONPATH
 if [[ "${FALCO_LEGACY_UI:-0}" != 1 && -x "$release_dir/bin/phonon-overlay" ]]; then
-    export PHONON_RUNE_OVERLAY="${PHONON_RUNE_OVERLAY:-$release_dir/bin/phonon-overlay}"
+    export PHONON_OVERLAY="${PHONON_OVERLAY:-$release_dir/bin/phonon-overlay}"
 fi
 exec "$release_dir/.venv/bin/python" -m localdictation.cli "$@"
 RUNNER
@@ -126,15 +126,16 @@ install -m 644 "$source_dir/LICENSE" "$pkg/usr/share/doc/falco/copyright"
 
 # --- control files -----------------------------------------------------------
 installed_size="$(du -sk --exclude=DEBIAN "$pkg" | cut -f1)"
+# The 1: sorts 0.3.0 after 2.7, which came before it.
 cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: falco
-Version: $version
+Version: 1:$version
 Section: utils
 Priority: optional
 Architecture: $architecture
 Installed-Size: $installed_size
 Depends: python3 (>= 3.10), python3-venv, python3-gi, python3-gi-cairo, python3-cairo, python3-dbus, gir1.2-gtk-3.0, gir1.2-ayatanaappindicator3-0.1, libportaudio2, wl-clipboard
-Recommends: xdotool, xclip
+Recommends: xdotool, xclip, libxkbcommon-x11-0
 Maintainer: Falco contributors
 Description: Local voice dictation for Linux
  Hold a key, speak, and Falco types into the focused application.

@@ -97,7 +97,7 @@ learn_words = True
 rune_live_preview = False
 live_preview_words = False
 # Type words as you speak (type_at_pause.type_live_words) is on and works with
-# the language and typing method chosen. Rune's transcript stays hidden then:
+# the language and typing method chosen. The overlay's transcript stays hidden then:
 # the words are already in the app.
 type_live_words = False
 # Hear a dictation in phrases while the speaker talks (streaming.py), so the
