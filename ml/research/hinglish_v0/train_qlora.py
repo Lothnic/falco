@@ -1,217 +1,188 @@
-"""QLoRA SFT for a Hinglish adapter on top of Phonon's refiner.
+"""Completion-only LoRA/QLoRA or full SFT for a Hinglish dictation refiner.
 
-The base is `Infatoshi/phonon-refiner-1.7b` (LFM3-1.7B, full bf16 weights in
-the HF repo). On an 8 GB card this uses 4-bit NF4, LoRA r16, batch 1,
-gradient accumulation 8, sequence 1024 and gradient checkpointing. The
-English replay rows in the data keep the adapter from forgetting English.
-
-    python train_qlora.py --dry-run --train data/train.jsonl
-    uv run --with torch --with transformers --with peft --with trl \
-      --with datasets --with accelerate --with bitsandbytes --with jiwer \
-      python train_qlora.py --train data/train.jsonl --output adapters/phonon-hinglish
-
-Not run by the app or CI; this is the offline training entry point.
+Use --model with a trainable HF or local bf16 checkpoint. The published
+Phonon inference repository is checked before attempting model loading.
 """
 import argparse
-import inspect
+import hashlib
+import importlib.metadata
 import json
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from config import BASE_MODEL, MAX_SEQ_LEN, SEED
-
-
-def read_jsonl(path):
-    rows = []
-    with Path(path).open(encoding="utf-8") as handle:
-        for line in handle:
-            if line.strip():
-                rows.append(json.loads(line))
-    return rows
+from corpus import assert_disjoint, normalize_pair, read_jsonl
 
 
 def apply_template(tokenizer, messages, add_generation_prompt=False):
-    """The tokenizer's chat template, with thinking off when it accepts it."""
-    kwargs = {"tokenize": False, "add_generation_prompt": add_generation_prompt}
-    for extra in ({"enable_thinking": False}, {}):
-        try:
-            text = tokenizer.apply_chat_template(messages, **kwargs, **extra)
-        except TypeError:
-            continue
-        except Exception:  # noqa: BLE001 - a broken template falls back to plain roles
-            return "\n".join(f"{m['role']}: {m['content']}" for m in messages)
-        if isinstance(text, list):
-            text = text[0]
-        return str(text)
-    return "\n".join(f"{message['role']}: {message['content']}" for message in messages)
+    """Use the checkpoint's real chat template and disable thinking."""
+    return tokenizer.apply_chat_template(messages, tokenize=False,
+                                         add_generation_prompt=add_generation_prompt,
+                                         enable_thinking=False)
 
 
-def render(tokenizer, rows, limit=0):
-    records = []
-    for row in rows[:limit] if limit else rows:
-        records.append({"text": apply_template(tokenizer, row["messages"])})
-    return records
+def tokenize_pair(tokenizer, row, max_seq_len):
+    """Mask the prompt, include the assistant's end token, reject truncation."""
+    row = normalize_pair(row)
+    prefix = apply_template(tokenizer, row["messages"][:2], add_generation_prompt=True)
+    full = apply_template(tokenizer, row["messages"])
+    prefix_ids = tokenizer(prefix, add_special_tokens=False)["input_ids"]
+    input_ids = tokenizer(full, add_special_tokens=False)["input_ids"]
+    if input_ids[:len(prefix_ids)] != prefix_ids or len(input_ids) <= len(prefix_ids):
+        raise ValueError(f"Chat template has no usable completion boundary in {row['id']}")
+    if len(input_ids) > max_seq_len:
+        raise ValueError(f"Pair {row['id']} has {len(input_ids)} tokens, above {max_seq_len}; "
+                         "split or filter it before training")
+    return {"input_ids": input_ids, "attention_mask": [1] * len(input_ids),
+            "labels": [-100] * len(prefix_ids) + input_ids[len(prefix_ids):]}
 
 
-def load_tokenizer(model_id):
-    from transformers import AutoProcessor, AutoTokenizer
+def collator(tokenizer):
+    def pad(features):
+        import torch
 
-    last = None
-    for loader in (AutoTokenizer, AutoProcessor):
-        try:
-            tokenizer = loader.from_pretrained(model_id, trust_remote_code=True)
-            if hasattr(tokenizer, "padding_side"):
-                tokenizer.padding_side = "right"
-            inner = getattr(tokenizer, "tokenizer", None)
-            if inner is not None and hasattr(inner, "padding_side"):
-                inner.padding_side = "right"
-            if getattr(tokenizer, "pad_token", None) is None and getattr(
-                    tokenizer, "eos_token", None):
-                tokenizer.pad_token = tokenizer.eos_token
-            return tokenizer
-        except Exception as exc:  # noqa: BLE001 - try the processor next
-            last = exc
-    raise RuntimeError(f"could not load a tokenizer for {model_id}: {last}")
+        batch = tokenizer.pad([{k: row[k] for k in ("input_ids", "attention_mask")}
+                               for row in features], padding=True, return_tensors="pt")
+        length = batch["input_ids"].shape[1]
+        batch["labels"] = torch.tensor([row["labels"] + [-100] * (length - len(row["labels"]))
+                                       for row in features], dtype=torch.long)
+        return batch
+    return pad
 
 
-def load_model(model_id):
+def check_model_config(config):
+    """An MLX affine export cannot be used as a PyTorch bf16 checkpoint."""
+    for field in ("quantization", "quantization_config"):
+        quant = config.get(field) or {}
+        if quant.get("mode") == "affine" or (quant and not quant.get("quant_method")):
+            raise ValueError("This checkpoint contains MLX quantized weights. Use the original "
+                             "merged bf16 Phonon training checkpoint with --model. To rebuild "
+                             "the recipe from LiquidAI/LFM3-1.7B, select that model explicitly.")
+        if quant:
+            raise ValueError("Select an unquantized training checkpoint; this trainer applies "
+                             "its own bitsandbytes QLoRA quantization")
+
+
+def model_config(model_id, revision=None):
+    from transformers import AutoConfig, PreTrainedConfig
+
+    metadata, _unused = PreTrainedConfig.get_config_dict(model_id, revision=revision)
+    check_model_config(metadata)
+    if metadata.get("model_type") == "lfm3":
+        from transformers.models.auto.configuration_auto import CONFIG_MAPPING
+        if "lfm3" not in CONFIG_MAPPING:
+            raise RuntimeError("Install an LFM3-capable Transformers build. The experiment README "
+                               "pins a source revision containing the LFM3 implementation.")
+    config = AutoConfig.from_pretrained(model_id, revision=revision)
+    return config
+
+
+def load_tokenizer(model_id, revision=None):
+    from transformers import AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    if not tokenizer.chat_template:
+        raise ValueError("The training checkpoint must supply its chat template")
+    tokenizer.padding_side = "right"
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    return tokenizer
+
+
+def load_model(model_id, revision=None, full_finetune=False):
     import torch
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
 
-    quant = BitsAndBytesConfig(
-        load_in_4bit=True,
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_use_double_quant=True,
-        bnb_4bit_compute_dtype=torch.bfloat16,
-    )
-    kwargs = {
-        "quantization_config": quant,
-        "device_map": {"": 0},
-        "trust_remote_code": True,
-        "dtype": torch.bfloat16,
-    }
-    try:
-        return AutoModelForCausalLM.from_pretrained(
-            model_id, attn_implementation="sdpa", **kwargs)
-    except Exception:  # noqa: BLE001 - this model may not support SDPA
-        return AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
+    config = model_config(model_id, revision)
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    kwargs = {"config": config, "revision": revision, "dtype": dtype, "device_map": {"": 0}}
+    if not full_finetune:
+        kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=dtype)
+    return AutoModelForCausalLM.from_pretrained(model_id, **kwargs)
 
 
-def lora_config(rank):
-    from peft import LoraConfig, TaskType
-
-    return LoraConfig(
-        r=rank,
-        lora_alpha=rank * 2,
-        lora_dropout=0.05,
-        bias="none",
-        task_type=TaskType.CAUSAL_LM,
-        target_modules="all-linear",
-    )
-
-
-def sft_config(output, args, batch, accum):
-    from trl import SFTConfig
-
-    params = inspect.signature(SFTConfig.__init__).parameters
-    kwargs = {
-        "output_dir": str(Path(output) / "trainer"),
-        "num_train_epochs": args.epochs,
-        "per_device_train_batch_size": batch,
-        "gradient_accumulation_steps": accum,
-        "learning_rate": args.lr,
-        "lr_scheduler_type": "cosine",
-        "warmup_ratio": 0.03,
-        "bf16": True,
-        "logging_steps": 5,
-        "save_strategy": "epoch",
-        "report_to": "none",
-        "gradient_checkpointing": True,
-        "optim": "paged_adamw_8bit",
-        "seed": args.seed,
-        "dataset_text_field": "text",
-        "max_length": args.max_seq_len,
-    }
-    if args.max_steps > 0:
-        kwargs["max_steps"] = args.max_steps
-    if "eval_strategy" in params:
-        kwargs["eval_strategy"] = "no"
-    if "gradient_checkpointing_kwargs" in params:
-        kwargs["gradient_checkpointing_kwargs"] = {"use_reentrant": False}
-    return SFTConfig(**{key: value for key, value in kwargs.items() if key in params})
+def training_rows(path, heldouts=(), limit=0):
+    rows = [normalize_pair(row) for row in read_jsonl(path)]
+    if not rows:
+        raise ValueError(f"Empty training set {path}")
+    ids = [row["id"] for row in rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Training IDs must be unique")
+    for holdout in heldouts:
+        assert_disjoint(rows, [normalize_pair(row) for row in read_jsonl(holdout)])
+    return rows[:limit] if limit else rows
 
 
-def train(args):
+def train(args, rows):
     import torch
     from datasets import Dataset
-    from peft import prepare_model_for_kbit_training
-    from trl import SFTTrainer
+    from transformers import Trainer, TrainingArguments
 
-    tokenizer = load_tokenizer(args.model)
-    rows = read_jsonl(args.train)
-    if not rows:
-        raise SystemExit(f"empty training set: {args.train}")
-    dataset = Dataset.from_list(render(tokenizer, rows, args.limit))
-    print(f"rows={len(dataset)} model={args.model} output={args.output}", flush=True)
+    if not torch.cuda.is_available():
+        raise ValueError("GPU training requires CUDA")
+    started = time.perf_counter()
+    # Preflight before downloading weights or allocating GPU memory.
+    config = model_config(args.model, args.revision)
+    tokenizer = load_tokenizer(args.model, args.revision)
+    dataset = Dataset.from_list([tokenize_pair(tokenizer, row, args.max_seq_len) for row in rows])
+    model = load_model(args.model, args.revision, args.full_finetune)
+    if not args.full_finetune:
+        from peft import LoraConfig, TaskType, get_peft_model, prepare_model_for_kbit_training
 
-    model = load_model(args.model)
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
-    if hasattr(model.config, "use_cache"):
-        model.config.use_cache = False
-    peft = lora_config(args.lora_r)
-    last_error = None
-    for batch, accum in ((args.batch_size, args.grad_accum), (1, 16)):
-        try:
-            torch.cuda.empty_cache()
-            config = sft_config(args.output, args, batch, accum)
-            trainer_kwargs = {
-                "model": model,
-                "args": config,
-                "train_dataset": dataset,
-                "peft_config": peft,
-            }
-            trainer_params = inspect.signature(SFTTrainer.__init__).parameters
-            if "processing_class" in trainer_params:
-                trainer_kwargs["processing_class"] = tokenizer
-            elif "tokenizer" in trainer_params:
-                trainer_kwargs["tokenizer"] = tokenizer
-            trainer = SFTTrainer(**trainer_kwargs)
-            trainer.train()
-            out = Path(args.output)
-            out.mkdir(parents=True, exist_ok=True)
-            trainer.save_model(str(out))
-            tokenizer.save_pretrained(out)
-            meta = {
-                "base": args.model,
-                "rows": len(dataset),
-                "batch_size": batch,
-                "grad_accum": accum,
-                "epochs": args.epochs,
-                "lr": args.lr,
-                "lora_r": args.lora_r,
-                "max_seq_len": args.max_seq_len,
-                "seed": args.seed,
-            }
-            (out / "train_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
-            print(json.dumps(meta), flush=True)
-            return out
-        except torch.cuda.OutOfMemoryError as exc:
-            last_error = exc
-            print(f"OOM with batch={batch}; retrying with batch=1, accum=16", flush=True)
-            torch.cuda.empty_cache()
-    raise RuntimeError(f"training OOM after retries: {last_error}")
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        model = get_peft_model(model, LoraConfig(
+            r=args.lora_r, lora_alpha=args.lora_r * 2, lora_dropout=0.05,
+            bias="none", task_type=TaskType.CAUSAL_LM, target_modules="all-linear"))
+    model.config.use_cache = False
+    bf16 = torch.cuda.is_bf16_supported()
+    training_args = TrainingArguments(
+        output_dir=str(args.output / "trainer"), num_train_epochs=args.epochs,
+        per_device_train_batch_size=args.batch_size,
+        gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
+        lr_scheduler_type="cosine", warmup_ratio=0.03, bf16=bf16, fp16=not bf16,
+        logging_steps=5, save_strategy="epoch", report_to="none",
+        gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False},
+        optim="adamw_torch" if args.full_finetune else "paged_adamw_8bit", seed=args.seed,
+        max_steps=args.max_steps if args.max_steps else -1,
+    )
+    trainer = Trainer(model=model, args=training_args, train_dataset=dataset,
+                      data_collator=collator(tokenizer), processing_class=tokenizer)
+    print(f"Prepared {len(rows)} rows in {time.perf_counter() - started:.1f}s; starting training",
+          flush=True)
+    trainer.train(resume_from_checkpoint=args.resume_from_checkpoint)
+    trainer.save_model(str(args.output))
+    tokenizer.save_pretrained(args.output)
+    meta = {"base": args.model, "revision": args.revision,
+            "resolved_revision": getattr(config, "_commit_hash", None),
+            "rows": len(rows), "full_finetune": args.full_finetune,
+            "completion_only_loss": True, "epochs": args.epochs, "lr": args.lr,
+            "lora_r": None if args.full_finetune else args.lora_r,
+            "batch_size": args.batch_size, "grad_accum": args.grad_accum,
+            "max_seq_len": args.max_seq_len, "seed": args.seed,
+            "train_sha256": hashlib.sha256(args.train.read_bytes()).hexdigest(),
+            "versions": {name: importlib.metadata.version(name)
+                         for name in ("torch", "transformers", "datasets")}}
+    if not args.full_finetune:
+        meta["versions"]["peft"] = importlib.metadata.version("peft")
+    (args.output / "train_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(f"Saved model and training metadata to {args.output}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default=BASE_MODEL,
-                        help=f"HF model or adapter base (default {BASE_MODEL}).")
+    parser.add_argument("--model", default=BASE_MODEL)
+    parser.add_argument("--revision")
     parser.add_argument("--train", type=Path, required=True)
-    parser.add_argument("--output", type=Path, default=HERE / "adapters" / "phonon-hinglish")
-    parser.add_argument("--epochs", type=float, default=2.0)
-    parser.add_argument("--lr", type=float, default=2e-4)
+    parser.add_argument("--heldout", type=Path, nargs="*", default=[])
+    parser.add_argument("--output", type=Path, default=HERE / "adapters/phonon-hinglish")
+    parser.add_argument("--full-finetune", action="store_true")
+    parser.add_argument("--epochs", type=float)
+    parser.add_argument("--lr", type=float)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--max-seq-len", type=int, default=MAX_SEQ_LEN)
     parser.add_argument("--batch-size", type=int, default=1)
@@ -219,25 +190,24 @@ def main():
     parser.add_argument("--max-steps", type=int, default=0)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Check the data and print a sample without loading torch.")
+    parser.add_argument("--resume-from-checkpoint")
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-
-    rows = read_jsonl(args.train)
+    args.epochs = args.epochs if args.epochs is not None else (1.0 if args.full_finetune else 2.0)
+    args.lr = args.lr if args.lr is not None else (1.2e-5 if args.full_finetune else 2e-4)
+    if min(args.epochs, args.lr, args.lora_r, args.max_seq_len, args.batch_size, args.grad_accum) <= 0:
+        parser.error("Training settings must be positive")
+    if args.limit < 0 or args.max_steps < 0:
+        parser.error("Limit and max-steps cannot be negative")
+    # Automatically audit the sibling splits produced by either corpus builder.
+    heldouts = args.heldout or [p for name in ("dev.jsonl", "test.jsonl")
+                               if (p := args.train.parent / name).exists() and p != args.train]
+    rows = training_rows(args.train, heldouts, args.limit)
     if args.dry_run:
-        print(f"{len(rows)} rows in {args.train}; model={args.model}")
-        for row in rows[:3]:
-            print(f"\nraw:   {row['raw']}\nclean: {row['clean']}")
+        print(f"Validated {len(rows)} rows and {len(heldouts)} holdout files; model={args.model}")
+        print("Dry run checks data only. Checkpoint loading and GPU memory are unverified.")
         return 0
-    try:
-        train(args)
-    except Exception as exc:
-        raise SystemExit(
-            f"Could not continue from {args.model}: {exc}\n"
-            "Do not swap in the plain LFM3 base: that discards Phonon's English refiner. "
-            "Install a transformers version that loads the Lfm3ForCausalLM architecture, "
-            "or merge Phonon's model.safetensors into the LiquidAI/LFM3-1.7B base first."
-        ) from exc
+    train(args, rows)
     return 0
 
 

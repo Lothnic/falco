@@ -1,30 +1,49 @@
-"""Hinglish refiner v0: continue Phonon's LFM3-1.7B refiner with QLoRA.
-
-The base is the shipped Phonon refiner itself (Infatoshi/phonon-refiner-1.7b,
-LFM3-1.7B, Hindi among its 16 languages), so the prompt, chat template, GGUF
-pipeline and app integration stay the same. Only the adapter is new.
-"""
+"""Prompt contract and defaults shared by Hinglish data, training and evaluation."""
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
-
-# Full bf16 weights, not just the GGUF: load in 4-bit and train a LoRA on top.
 BASE_MODEL = "Infatoshi/phonon-refiner-1.7b"
-
 SEED = 20261124
+MAX_SEQ_LEN = 1024
 
-# The prompt the refiner was trained on, plus the two lines a Hinglish
-# adapter needs. Keep the app's _correction_messages() in this exact shape
-# when the adapter is wired into REFINER_MODELS.
-SYSTEM = (
+# Phonon's released recipe uses these exact four writing-mode lines.
+WRITING_MODES = {
+    "minimal": "notes and documents",
+    "casual": "a chat message",
+    "formal": "an email or document",
+    "prompt": "an instruction to an AI assistant",
+}
+INSTRUCTION = (
     "Rewrite the raw dictation transcript into the exact text the speaker intended. "
     "Fix recognition errors and technical terms, keep the speaker's wording and casing style, "
-    "do not add or drop content. The transcript may be in English, Hindi, Hinglish or another "
-    "language: keep its language and script exactly, and never translate it. Hinglish is "
-    "written in Roman letters; do not convert it to Devanagari.\n"
-    "Writing mode: minimal (notes and documents)."
+    "do not add or drop content."
 )
 
-WRITING_MODE = "minimal"
-MAX_SEQ_LEN = 1024
+
+def system_prompt(language="hi", mode="minimal", target_script="roman"):
+    prompt = f"{INSTRUCTION}\nWriting mode: {mode} ({WRITING_MODES[mode]})."
+    if language == "en":
+        return prompt
+    policies = {
+        "roman": "Write the Hindi portions in Roman letters, including Hindi recognized in "
+                 "Devanagari. Keep English words in English. Never translate or paraphrase.",
+        "devanagari": "Write the Hindi portions in Devanagari. Keep English words in English. "
+                      "Never translate or paraphrase.",
+        "preserve": "Keep the language and script of each portion. Never translate or transliterate.",
+    }
+    return prompt + "\nThe speaker may mix Hindi and English. " + policies[target_script]
+
+
+def chat_messages(raw, clean=None, *, language="hi", mode="minimal", target_script="roman"):
+    messages = [
+        {"role": "system", "content": system_prompt(language, mode, target_script)},
+        {"role": "user", "content": raw},
+    ]
+    if clean is not None:
+        messages.append({"role": "assistant", "content": clean})
+    return messages
+
+
+# Kept for callers of the original scaffold.
+SYSTEM = system_prompt()

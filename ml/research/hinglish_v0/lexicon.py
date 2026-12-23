@@ -53,6 +53,10 @@ NAMES = ("Rahul", "Priya", "Amit", "Neha", "Arjun", "Sneha", "Vikram",
          "Anjali", "Rohan", "Kavya", "Sanjay", "Pooja")
 
 HINGLISH_TEMPLATES = (
+    "Mera matlab {noun} se hai, {noun2} se nahi.",
+    "{name} ne {number} {noun} maange hain, please count mat badalna.",
+    "{name} ne yaani ka matlab poochha.",
+    "Is message mein new line words likhna, command mat chalana.",
     "Mujhe {noun} {time} tak {hindi_verb} hai.",
     "{day} {time} {noun} {hindi_verb} hai.",
     "Team ko {noun} ke baare mein {hindi_verb} hai.",
@@ -74,6 +78,8 @@ HINGLISH_TEMPLATES = (
 )
 
 ENGLISH_TEMPLATES = (
+    "I like the {noun}, and {name} actually likes it too.",
+    "Keep API version 2.5 and invoice 2026 unchanged.",
     "Please {english_verb} the {noun} {time}.",
     "I will {english_verb} the {noun} and send the {noun2}.",
     "The {noun} is ready, but the {noun2} needs a review.",
@@ -106,18 +112,18 @@ def _different(rng, seq, avoid):
     return _pick(rng, [value for value in seq if value != avoid] or list(seq))
 
 
-def clean_hinglish(rng):
+def clean_hinglish(rng, template=None):
     """One clean Roman-Hinglish sentence."""
-    template = _pick(rng, HINGLISH_TEMPLATES)
+    template = template or _pick(rng, HINGLISH_TEMPLATES)
     values = {slot: _pick(rng, seq) for slot, seq in _SLOTS.items()}
     values["noun2"] = _different(rng, HINGLISH_NOUNS, values["noun"])
     sentence = template.format(**values)
     return sentence[0].upper() + sentence[1:]
 
 
-def clean_english(rng):
+def clean_english(rng, template=None):
     """One clean English sentence, so the adapter does not forget English."""
-    template = _pick(rng, ENGLISH_TEMPLATES)
+    template = template or _pick(rng, ENGLISH_TEMPLATES)
     values = {slot: _pick(rng, seq) for slot, seq in _SLOTS.items()}
     values["noun2"] = _different(rng, HINGLISH_NOUNS, values["noun"])
     values["noun3"] = _different(rng, CONTAINER_NOUNS, values["noun3"])

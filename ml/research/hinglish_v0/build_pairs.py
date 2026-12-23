@@ -8,7 +8,6 @@ mixing and common recognition confusions.
     python ml/research/hinglish_v0/build_pairs.py --count 4000
 """
 import argparse
-import json
 import random
 import re
 import sys
@@ -17,19 +16,22 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from config import DATA, SEED, SYSTEM
+from config import DATA, SEED, chat_messages
+from corpus import fingerprint, write_corpus
 from lexicon import (
     DAYS,
     ENGLISH_DEADLINES,
+    ENGLISH_TEMPLATES,
     ENGLISH_TIMES,
+    HINGLISH_TEMPLATES,
     HINGLISH_TIMES,
     NUMBERS,
     clean_english,
     clean_hinglish,
 )
 
-FILLERS = ("um", "uh", "matlab", "yaani", "like", "arre", "accha")
-CUES_HI = ("no wait", "arre nahi", "I mean", "matlab", "sorry")
+FILLERS = ("um", "uh")
+CUES_HI = ("no wait", "arre nahi", "I mean", "sorry")
 CUES_EN = ("no wait", "I mean", "sorry", "actually")
 
 # Roman Hindi words that Whisper sometimes writes in Devanagari. The target
@@ -119,7 +121,7 @@ def asr_noise(text, rng):
                 broken = re.sub(old, new, word, count=1, flags=re.IGNORECASE)
                 text = _word(word).sub(broken, text, count=1)
                 break
-    # A dropped word, or the final period missing. Content words are never
+    # The final period may be missing. Content words are never
     # dropped: the target cannot be recovered from audio that never carried
     # them, and a refiner must not be trained to invent text.
     if rng.random() < 0.5:
@@ -160,45 +162,43 @@ def corrupt(clean, rng, language):
     return raw
 
 
-def build(count, seed=SEED, hinglish_fraction=0.75):
+def build(count, seed=SEED, hinglish_fraction=0.75, identity_fraction=0.2):
     """*count* unique pairs, shuffled, with the messages the trainer uses."""
+    if count < 1 or not 0 <= hinglish_fraction <= 1 or not 0 <= identity_fraction <= 1:
+        raise ValueError("Count must be positive and fractions must be between zero and one")
     rng = random.Random(seed)
     rows, seen = [], set()
     attempts = 0
     while len(rows) < count and attempts < count * 50:
         attempts += 1
         hinglish = rng.random() < hinglish_fraction
-        clean = clean_hinglish(rng) if hinglish else clean_english(rng)
+        templates = HINGLISH_TEMPLATES if hinglish else ENGLISH_TEMPLATES
+        template = rng.choice(templates)
+        clean = (clean_hinglish(rng, template) if hinglish else clean_english(rng, template))
         if clean in seen:
             continue
         seen.add(clean)
         language = "hi" if hinglish else "en"
-        raw = corrupt(clean, rng, language)
+        raw = clean if rng.random() < identity_fraction else corrupt(clean, rng, language)
         rows.append({
-            "id": f"{language}-{len(rows):06d}",
+            "id": fingerprint(language + raw + clean)[:24],
+            "source_group": f"template:{language}:{templates.index(template)}",
+            "source": "synthetic_templates",
+            "mode": "minimal",
+            "target_script": "roman" if hinglish else "preserve",
+            "category": "preservation" if raw == clean else "synthetic_corruption",
             "language": language,
             "raw": raw,
             "clean": clean,
-            "messages": [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": raw},
-                {"role": "assistant", "content": clean},
-            ],
+            "messages": chat_messages(raw, clean, language=language),
         })
     rng.shuffle(rows)
     return rows
 
 
-def write(rows, out_dir=DATA):
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    dev_count = max(1, round(len(rows) * 0.1)) if rows else 0
-    dev, train = rows[:dev_count], rows[dev_count:]
-    for name, part in (("all.jsonl", rows), ("train.jsonl", train), ("dev.jsonl", dev)):
-        with (out_dir / name).open("w", encoding="utf-8") as handle:
-            for row in part:
-                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return out_dir, len(train), len(dev)
+def write(rows, out_dir=DATA, seed=SEED):
+    manifest = write_corpus(rows, out_dir, seed)
+    return Path(out_dir), manifest["splits"]["train"]["rows"], manifest["splits"]["dev"]["rows"]
 
 
 def main():
@@ -206,12 +206,14 @@ def main():
     parser.add_argument("--count", type=int, default=4000)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--hinglish-fraction", type=float, default=0.75)
+    parser.add_argument("--identity-fraction", type=float, default=0.2)
     parser.add_argument("--out-dir", type=Path, default=DATA)
     args = parser.parse_args()
 
-    rows = build(args.count, args.seed, args.hinglish_fraction)
-    out_dir, train_count, dev_count = write(rows, args.out_dir)
-    print(f"wrote {len(rows)} pairs to {out_dir} (train {train_count}, dev {dev_count})")
+    rows = build(args.count, args.seed, args.hinglish_fraction, args.identity_fraction)
+    out_dir, train_count, dev_count = write(rows, args.out_dir, args.seed)
+    print(f"wrote {len(rows)} pairs to {out_dir} "
+          f"(train {train_count}, dev {dev_count}, test {len(rows)-train_count-dev_count})")
     for row in rows[:3]:
         print(f"\n[{row['language']}] raw:   {row['raw']}\n         clean: {row['clean']}")
 

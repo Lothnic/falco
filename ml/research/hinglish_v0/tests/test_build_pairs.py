@@ -17,12 +17,12 @@ def test_build_makes_raw_and_clean_pairs():
     assert {row["language"] for row in rows} == {"hi", "en"}
     for row in rows:
         assert row["raw"] and row["clean"]
-        assert row["raw"] != row["clean"]
         assert [message["role"] for message in row["messages"]] == [
             "system", "user", "assistant"]
         assert row["messages"][1]["content"] == row["raw"]
         assert row["messages"][2]["content"] == row["clean"]
-        assert not FILLER.search(row["clean"])
+    assert any(row["raw"] == row["clean"] for row in rows)
+    assert any(row["raw"] != row["clean"] for row in rows)
 
 
 def test_corruption_covers_scripts_corrections_and_noise():

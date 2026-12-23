@@ -1,161 +1,232 @@
-# Hinglish refiner v0
+# Hinglish refiner pipeline
 
-Continue **Phonon's own refiner** with a small Hinglish adapter instead of
-training a new base. `Infatoshi/phonon-refiner-1.7b` is the full LFM3-1.7B
-fine-tune (`Lfm3ForCausalLM`, bf16 weights in the HF repo), and LFM3 lists
-Hindi among its 16 languages. That keeps the prompt, chat template, GGUF
-pipeline and app integration exactly as they are.
+This experiment adapts Phonon's teacher-supervision recipe to Hindi-English
+code switching. The scripts prepare data, train a refiner, and evaluate it.
+The app uses a trained model only after a separate export and integration step.
 
-This directory is the offline training/eval scaffold. It is not run by the
-app or CI.
+## What Phonon actually trained
 
-## Why Phonon rather than Gemma
+Phonon's original 1.0 refiner fine-tuned LiquidAI/LFM3-1.7B Instruct with
+rank-16 LoRA over all linear layers, learning rate 2e-4, two epochs, batch
+size 16, and maximum length 1024. Its 76,960 examples combined 38,480
+teacher-labelled examples across four writing modes with an equally sized
+replay mix. DeepSeek generated intended-text targets from Parakeet
+transcripts of public audio and synthetic dictations under a written spec.
+Targets passed edit gates. The earlier mix included term repairs and hard
+negatives. [Original recipe](https://huggingface.co/Infatoshi/phonon-refiner-1.7b/blob/2b0ab74/phonon_refiner.json)
 
-- The HF repo has the full bf16 weights, not only the shipped Q4 GGUF, so
-  QLoRA can continue from the exact model users run.
-- Same prompt (`_correction_messages`), same LFM3 chat template, same
-  llama.cpp/GGUF path, same `REFINER_MODELS` registry.
-- English ability is already there; a Hinglish adapter plus English replay
-  is less likely to regress English than a new base.
+The current `en_v6_avg` recipe adds a one-epoch bf16 full fine-tune at
+1.2e-5 over 360,797 rows, followed by two rank-32 LoRA polish runs over
+121,460 rows at 1e-4, averaged in weight space. It targets over-deletion,
+spoken layout, literal command words, and number formatting across all
+four modes. These are public and synthetic examples. This directory
+implements the data preparation and training primitives for that approach.
+Two-seed weight averaging is a later experiment.
+[Current recipe](https://huggingface.co/Infatoshi/phonon-refiner-1.7b/blob/2a2f6ef99da599e7db244905faf7da77ce3755d1/phonon_refiner.json)
 
-**Caveats.** Phonon was trained on English data (model card `language: en`).
-Roman Hinglish is mostly Latin and should adapt well; Devanagari is further
-out of distribution. Mix English replay into training, and evaluate English
-as well as Hinglish. If quality is not enough, the same scaffold can target
-Qwen3-1.7B or Gemma 3 1B instead.
+The older `ml/AGENTS.md` describes an earlier LFM2.5 research phase. The
+released model metadata above records the LFM3 recipes. Several recent
+labelling scripts and the training corpus are absent from the public
+research checkout. The published metadata provides the recipe, while
+our teacher spec and corpus format below are a Hinglish adaptation.
+[Research repository](https://github.com/Infatoshi/phonon-research)
 
-## Hardware
+## Choose a trainable checkpoint
 
-The laptop RTX 4060 has 8 GB, so this uses **4-bit QLoRA**: NF4 base, LoRA
-r16, batch 1, gradient accumulation 8, sequence 1024, gradient checkpointing.
-A full-quality run with more data belongs on the 96 GB training box described
-in `ml/AGENTS.md`.
+The previous scaffold incorrectly described the published Phonon
+`model.safetensors` as full bf16 weights. The current inference repository
+contains an MLX affine-quantized export and a GGUF. Its config still says
+`dtype=bfloat16`, so the trainer also checks the quantization metadata
+before loading weights. [Published files](https://huggingface.co/Infatoshi/phonon-refiner-1.7b#files)
 
-## Quick start
+To continue from Phonon's learned weights, pass its original merged bf16
+training checkpoint through `--model /data/checkpoints/phonon-bf16`.
+Obtaining that checkpoint remains necessary. A published MLX or GGUF file
+cannot be loaded directly by this PyTorch QLoRA trainer.
 
-```bash
-cd ml/research/hinglish_v0
+To recreate the teacher-supervision recipe from the pretrained Instruct
+model, explicitly select `--model LiquidAI/LFM3-1.7B`. That starts a new
+refiner from the Instruct checkpoint. The default model ID remains Phonon,
+and its current export fails preflight with an actionable error. There is
+no automatic model substitution.
 
-# 1. Synthetic raw -> clean pairs (75% Hinglish, 25% English replay).
-python build_pairs.py --count 4000
+## Data recipe for Hinglish
 
-# 2. Check the data without installing torch.
-python train_qlora.py --dry-run --train data/train.jsonl
-python eval.py --dry-run --data data/dev.jsonl
+Use a mix of these sources, with proportions chosen after evaluating them.
 
-# The builder tests are pure stdlib.
-python -m pytest tests --confcutdir=. -q
+- Independently transcribed public or consented Hindi-English speech paired
+  with the actual output of Falco's Hindi-capable ASR. Keep the ASR model,
+  revision, speaker/session, dataset split, license, and source URL in each
+  source record. Phonon's English Parakeet pipeline needs a Hindi-capable
+  recognizer for this corpus.
+- Teacher rewrites in Minimal, Casual, Formal, and Prompt modes. The
+  teacher sees both ASR and an independent spoken reference. The student
+  sees only the ASR transcript and the deployment prompt.
+- Correct transcripts that should stay unchanged. These teach restraint,
+  including meaningful `matlab`, `yaani`, `like`, names, negation, numbers,
+  and literal uses of command words.
+- English replay labelled under the same four mode definitions, with
+  independent English holdouts to measure forgetting.
+- Focused repair examples drawn from observed errors, especially revised
+  quantities, negation, identifiers, layout, and Hindi-English boundaries.
 
-# 3. QLoRA. The base is Phonon's full HF weights.
-uv run --with torch --with transformers --with peft --with trl \
-  --with datasets --with accelerate --with bitsandbytes --with jiwer \
-  python train_qlora.py --train data/train.jsonl --output adapters/phonon-hinglish
+The initial script policy is Roman Hinglish. Devanagari portions in ASR
+are explicitly transliterated to Roman Hindi. English stays English.
+`target_script=devanagari` writes Hindi in Devanagari, and `preserve` keeps
+each portion's script. English replay uses Phonon's original prompt.
+`config.py` builds the same prompts for preparation, training, and evaluation.
 
-# 4. Held-out scores.
-uv run --with torch --with transformers --with peft --with bitsandbytes \
-  --with datasets --with jiwer python eval.py \
-  --model Infatoshi/phonon-refiner-1.7b --adapter adapters/phonon-hinglish \
-  --data data/dev.jsonl --out eval/hinglish.jsonl
-```
+## Export teacher requests and import labels
 
-If the Phonon repo's `Lfm3ForCausalLM` architecture will not load, the script
-stops rather than quietly training the plain LFM3 base (which would throw
-Phonon's English refiner away). Use a transformers version that supports
-LFM3, or merge Phonon's `model.safetensors` into `LiquidAI/LFM3-1.7B` first.
+Run these commands from `ml/research/hinglish_v0`. No script sends data to a
+hosted teacher. The export is a chat-completions batch request JSONL that
+can be submitted to a teacher you choose or labelled locally.
 
-## Data
-
-`build_pairs.py` generates the clean side from templates and corrupts it the
-way real dictation sounds:
-
-- fillers (`um`, `uh`, `matlab`, `yaani`, `like`, `arre`), stutters;
-- self-corrections with `no wait`, `arre nahi`, `I mean`, `matlab`, `sorry`;
-- Roman/Devanagari mixing that the model must restore to Roman;
-- b/v, sh/s, j/z, ph/f recognition confusions, lost capitals/punctuation.
-
-Content words are never dropped: the target cannot be recovered from audio
-that never carried them, and a refiner must not learn to invent text.
-Self-corrections are applied last so their wrong value and cue survive.
-
-The JSONL rows are:
+Create `data/sources.jsonl` with one record per independently transcribed
+clip. This is an illustrative schema. Fill in the actual source provenance.
+`source_group` identifies the original recording/session, shared by every
+clip, ASR variant, or synthetic voice derived from it.
 
 ```json
-{"id": "hi-000001", "language": "hi", "raw": "...", "clean": "...",
- "messages": [{"role": "system", "content": "..."},
-              {"role": "user", "content": "..."},
-              {"role": "assistant", "content": "..."}]}
+{"id":"clip-001","language":"hi","target_script":"roman","source":"dataset-name","source_group":"dataset-name/session-17","source_url":"source-location","license":"source-license","asr_model":"model-and-revision","raw":"Mujhe API update um shaam tak chahiye","verbatim":"Mujhe API update um shaam tak chahiye","must_keep":["API","shaam"],"category":"code_switching"}
 ```
 
-Data and adapters stay out of git (`data/`, `adapters/`).
+The spoken reference should already use the requested target script.
+`must_keep` lists exact final spellings, values, or negations that must
+survive. Include the final quantity when speech corrects an earlier value.
 
-## What “good” means
+```bash
+python prepare_corpus.py requests --input data/sources.jsonl \
+  --teacher-model YOUR_TEACHER_AND_REVISION --out data/teacher-requests.jsonl
+```
 
-`eval.py` reports, overall and per language:
+The teacher returns `{"clean":"...","uncertain":false}`. Import either the
+standard batch response or a local annotation record of the following form.
+Keep the `custom_id` from the request.
 
-- **WER** against the clean target, and **raw_wer** as the baseline;
-- **damage**: output worse than the raw transcript;
-- **script_ok**: Roman Hinglish output has no Devanagari, Devanagari targets
-  keep Devanagari;
-- **filler** and **cue**: leftover fillers or correction phrases.
+```json
+{"custom_id":"request-sha256","label":{"clean":"Mujhe API update shaam tak chahiye.","uncertain":false}}
+```
 
-The adapter is only useful if Hinglish WER/damage improve *and* English stays
-at least as good as the base. A model that raises English damage does not ship.
+```bash
+python prepare_corpus.py import --input data/sources.jsonl \
+  --teacher-model YOUR_TEACHER_AND_REVISION --responses data/teacher-results.jsonl \
+  --out data/teacher-corpus
+```
+
+All requested responses must be present before splitting. Unknown, duplicate,
+or stale IDs fail import. Truncated, uncertain, empty, over-deleting,
+required-term-dropping, and wrong-script labels are rejected. The default
+spoken-reference edit budget is 0.6 normalized word error rate, configurable
+with `--max-edit-rate`. Rejections retain a reason in `rejected.jsonl`.
+These checks catch mechanical failures. Audit teacher examples for
+translation, meaning changes, and unnatural Roman Hindi before a large run.
+
+Sources and shared normalized raw/target text are connected before splitting.
+All modes and audio variants of one source stay together. Outputs are
+approximately 80/10/10 train/dev/test, with counts, language/mode coverage,
+and file SHA-256 values in `manifest.json`. Large sources can change those
+proportions. Splitting is stratified by language so English replay also
+gets independent holdouts when enough source groups exist. Sparse coverage
+is recorded under `missing_languages` in the manifest. Freeze test sources before model selection and retain the
+original public dataset's test set exclusively for final evaluation.
+Reserve these records with `"split":"test"` in the source file. Explicit
+train/dev/test reservations are honored, and a source or duplicate spanning
+conflicting reserved splits fails preparation.
+
+## Fast smoke corpus
+
+The template builder runs locally without a model. It generates Roman
+Hinglish plus English replay, with 20% unchanged examples by default. It
+holds out complete template families and keeps duplicate text together.
+These data exercise the pipeline. Real ASR errors and held-out speech are
+needed to measure product quality.
+
+```bash
+python build_pairs.py --count 4000 --seed 20261124 --out-dir data/smoke
+python train_qlora.py --dry-run --train data/smoke/train.jsonl
+python eval.py --dry-run --data data/smoke/dev.jsonl
+python -m pytest tests --confcutdir=. -q
+```
+
+Rebuild datasets from the earlier scaffold because the prompt contract and
+split policy changed. The old synthetic WER numbers used a positional
+fallback scorer and should be discarded.
+
+## Train
+
+The trainer masks every system/user token and supervises the assistant
+completion plus its end token. It verifies the tokenizer's chat-template
+boundary, disables thinking, and rejects overlength examples before loading
+weights. It audits sibling dev/test files for source or text overlap.
+[Completion-only training](https://huggingface.co/docs/trl/sft_trainer#train-on-completion-only)
+
+The QLoRA defaults are rank 16, NF4, batch 1, accumulation 8, two epochs,
+maximum length 1024, and gradient checkpointing. Accumulation 16 matches
+the original recipe's effective batch of 16 on one GPU. An 8 GB run needs
+a short timed smoke test to establish its actual memory use and throughput.
+The tested PyPI Transformers 5.20.2 build lacks LFM3 registration.
+`requirements-train.txt` pins an upstream source revision that contains it.
+That revision requires Python 3.11 or newer. The commands select Python 3.12.
+Other package versions are recorded in training metadata after a run.
+
+```bash
+uv run --no-project --python 3.12 --with-requirements requirements-train.txt python train_qlora.py \
+  --model /data/checkpoints/phonon-bf16 \
+  --train data/teacher-corpus/train.jsonl --grad-accum 16 \
+  --max-steps 5 --output adapters/smoke
+```
+
+For an HF checkpoint, pass `--revision` with its immutable commit. The
+trainer records the resolved revision, data hash, package versions, and
+hyperparameters. Resume an interrupted run with `--resume-from-checkpoint`.
+Reduce batch size or sequence length explicitly after an OOM.
+
+On the larger GPU box, `--full-finetune` enables bf16 full SFT with defaults
+of one epoch and 1.2e-5. Profile a few steps first, as `ml/AGENTS.md` requires.
+The larger recipe should be compared with QLoRA before adopting it.
+
+## Evaluate base, adapter, and GGUF
+
+`eval.py` computes real Levenshtein WER with consistent Unicode handling,
+corpus-weighted WER, damage against raw ASR, exact match, script agreement,
+required-term misses, and extra fillers/correction cues relative to the
+target. Meaningful `matlab` in a target is allowed. It reports unguarded
+model output and deployed output after Phonon's word-count guard, broken
+down by language, writing mode, and category.
+
+Run the base and adapter on the exact same dev examples, decoding one row
+at a time with thinking off, greedy sampling, and a 1.5x transcript-token
+budget plus 32, capped by `--max-new-tokens`.
+
+```bash
+uv run --no-project --python 3.12 --with-requirements requirements-train.txt python eval.py \
+  --model /data/checkpoints/phonon-bf16 \
+  --data data/teacher-corpus/dev.jsonl --out eval/base.jsonl
+uv run --no-project --python 3.12 --with-requirements requirements-train.txt python eval.py \
+  --model /data/checkpoints/phonon-bf16 --adapter adapters/phonon-hinglish \
+  --data data/teacher-corpus/dev.jsonl --baseline eval/base.jsonl --out eval/adapter.jsonl
+```
+
+For an exported GGUF or another backend, supply JSONL rows with the exact
+`id`, `raw`, `clean`, and an `output` string through `--predictions`.
+`--baseline` verifies matching IDs and inputs before comparisons.
+
+Use dev for choices and the frozen test sources for the final report. Check
+Hinglish gains alongside English damage, lost negation/names/numbers,
+script errors, and unchanged-text damage. Quantize only after a candidate
+passes, then re-evaluate its GGUF using the same pairs and guard. No trained
+quality or GPU-memory result has been established by the dry runs.
 
 ## Export and app integration
 
-Merge the adapter, convert to GGUF, and add it to the app's registry:
+Merge a LoRA into the same unquantized checkpoint used for training and
+save its tokenizer as well. Preserve the base model config for conversion.
+Convert the merged bf16 model with a compatible llama.cpp LFM3 converter,
+then evaluate Q8 and the intended Q4 export on the frozen test set. The
+original base model's license and Phonon's changes must accompany exports.
 
-```bash
-python - <<'PY'
-import torch
-from peft import PeftModel
-from transformers import AutoModelForCausalLM
-base = AutoModelForCausalLM.from_pretrained(
-    "Infatoshi/phonon-refiner-1.7b", torch_dtype=torch.bfloat16,
-    trust_remote_code=True, device_map="cpu")
-model = PeftModel.from_pretrained(base, "adapters/phonon-hinglish")
-model.merge_and_unload().save_pretrained("export/phonon-hinglish")
-PY
-# llama.cpp is a separate checkout:
-# python convert_hf_to_gguf.py export/phonon-hinglish --outtype q8_0 \
-#   --outfile export/phonon-hinglish-q8.gguf
-# llama-quantize export/phonon-hinglish-q8.gguf \
-#   export/phonon-hinglish-Q4_K_M.gguf Q4_K_M
-```
-
-Upload the GGUF to a repo and add an entry in
-`linux/src/localdictation/ai_download.py`:
-
-```python
-"phonon-hinglish": {
-    "label": "Phonon Hinglish (1.7B)",
-    "repo": "<your-hf-repo>",
-    "file": "phonon-hinglish-Q4_K_M.gguf",
-    "size_mb": 1100,
-    "license": "LFM Open License",
-    "hindi": True,
-    "prompt": "phonon",
-},
-```
-
-Two app-side changes are needed when it ships:
-
-1. Add `"phonon-hinglish"` to `REFINER_MODEL_IDS`.
-2. Make the refiner prompt model-aware: a `"prompt": "phonon"` model must get
-   `_correction_messages` plus the Hinglish/Roman-script line that this
-   directory trains with (`config.SYSTEM`), not the generic few-shot prompt.
-   `_phonon_selected()` currently keys only on the id `"phonon"`.
-
-The adapter is not trained to translate; the system prompt says to keep the
-transcript's language and script. Keep that line in the app prompt.
-
-## Limits of this first run
-
-- Synthetic-only templates are a start, not a product corpus. The clean side
-  is template-generated, so the adapter can overfit those shapes.
-- No real Hinglish ASR pairs. Add the app's raw/refined pairs (opt-in, local)
-  or public code-mixed corpora after the pipeline is proven.
-- The target is Roman Hinglish. Devanagari Hinglish needs its own target
-  convention or a script-conditioned prompt.
-- Name spellings are still best handled by Your Words / the auto-learning
-  dictionary; this adapter fixes the sentence around them.
+For the app, add a model entry in `linux/src/localdictation/ai_download.py`,
+and make model prompt selection use `config.system_prompt`'s language,
+mode, and script policy. Keep generated data, audio, teacher outputs,
+adapters, and exports in the ignored directories under this experiment.

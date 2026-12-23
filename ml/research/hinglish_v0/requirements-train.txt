@@ -1,0 +1,9 @@
+# This source revision includes LFM3 support absent from the tested PyPI 5.20.2 build.
+transformers @ https://github.com/huggingface/transformers/archive/8f9c231c86db3e41b4b09cd0df90965c9b951dad.tar.gz
+torch
+peft
+datasets
+accelerate
+bitsandbytes
+sentencepiece
+jinja2
