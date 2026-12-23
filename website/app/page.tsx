@@ -839,7 +839,7 @@ export default function Home() {
 
           <div className="footer-bottom">
             <p>
-              Falco is an experimental community app. Not an official Phonon or TuxTalk release. Model weights
+              Falco is an experimental community app, still in development and not yet stable. Not an official Phonon or TuxTalk release. Model weights
               keep their own licenses.
             </p>
             <p>© 2026 · Made for Linux</p>

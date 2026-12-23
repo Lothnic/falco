@@ -25,7 +25,7 @@ export default function RefinerBenchmarks() {
           <p className="eyebrow">05 / Linux benchmarks</p>
           <h2 id="benchmark-title">More output.<br /><span className="accent">Less waiting.</span></h2>
           <p className="section-side">
-            The 2.5 refiner engine, retained in 2.7.0, pairs the Phonon refiner with an optional DFlash2 drafter. In this initial
+            The 2.5 refiner engine, retained in 2.7.1, pairs the Phonon refiner with an optional DFlash2 drafter. In this initial
             Linux test, the gains grew with generated output length. The longest measured output
             was 60 tokens; very long outputs and contexts have not been tested.
           </p>
@@ -80,7 +80,7 @@ export default function RefinerBenchmarks() {
           optional and may be slower on some devices. <a href="/benchmarks/refiner-2.5-linux.json">Raw measurements ↗</a>
         </p>
         <div className="benchmark-enable">
-          <h3>Enable refinement in Falco 2.7.0</h3>
+          <h3>Enable refinement in Falco 2.7.1</h3>
           <p>
             The Rune dashboard now offers an optional 215 MB drafter download once Phonon is ready. Choose <strong>Download &amp; enable</strong>, then restart dictation when ready. You can also enable <strong>Accelerate Phonon refinement</strong> in Settings → Refiner. With live typing off, enable <strong>Show live transcript</strong> in Settings → Appearance for streamed cleanup previews. Also enable <strong>Start typing sooner</strong>
             {" "}with CPU Parakeet to refine during speech pauses. Only completed, checked text is typed. DFlash accelerates text refinement; a compatible Parakeet Ultra drafter has not been found for the current backends.{" "}

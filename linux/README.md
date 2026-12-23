@@ -1,6 +1,7 @@
 # Falco
 
-Current release: **2.7.0 — Live typing**.
+Current release: **2.7.1 — No stray Russian letters**. Falco is in active development and not
+yet stable; version 1.0 will be the first stable release.
 
 An experimental community Linux dictation app built on [TuxTalk](https://github.com/ronb1964/TuxTalk), using the separately distributed [Phonon refiner](https://huggingface.co/Infatoshi/phonon-refiner-1.7b) for local transcript cleanup. This is not an official Phonon or TuxTalk release. Its tray and service are adapted from TuxTalk, with a Rune dashboard and recording overlay.
 
@@ -12,6 +13,18 @@ With the refiner active, **Settings → Refiner → Writing style**
 offers Minimal, Casual, Formal, AI prompt, and Match the focused app. App
 matching uses the desktop's application ID and defaults to Minimal when
 Falco can't identify the app.
+
+## Falco 2.7.1 — No stray Russian letters
+
+Hindi words, and sometimes unclear English ones, could be typed in Russian
+letters. Falco now stops the speech model from choosing Russian or Greek letters
+unless you use a language written in them.
+
+**Falco is still in development, so the next release will be 0.2.8.** Numbers
+like 2.7 suggest a stable app, and it isn't one yet; 1.0 will be. Install 2.7.1
+first: older versions will not offer you 0.2.8.
+
+[2.7.1 release notes](../docs/releases/v2.7.1.md)
 
 ## Falco 2.7.0 — Live typing
 

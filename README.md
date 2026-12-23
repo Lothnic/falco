@@ -1,12 +1,15 @@
 # Falco
 
-[**2.7.0 — Live typing**](https://github.com/Lothnic/falco/releases/tag/v2.7.0)
+[**2.7.1 — No stray Russian letters**](https://github.com/Lothnic/falco/releases/tag/v2.7.1)
 
 Falco is a local voice dictation app for Linux. Hold a dictation key, speak,
 and the text is typed into the application you are using; in English, word by
 word as you say it. Speech recognition
 runs on your machine, with optional local transcript cleanup; models are
 downloaded once.
+
+**Falco is in active development and not yet stable.** Expect rough edges and
+changes between versions. Version 1.0 will be the first stable release.
 
 It is an experimental community app built on
 [TuxTalk](https://github.com/ronb1964/TuxTalk), in a fork of the
@@ -56,6 +59,18 @@ official Phonon or TuxTalk release.
   subtitles, with no window and no running app, so it works in a script or
   over SSH. `falco --toggle` and `falco --start`/`--stop` drive the running
   app.
+
+## Falco 2.7.1 — No stray Russian letters
+
+Hindi words, and sometimes unclear English ones, could be typed in Russian
+letters. Falco now stops the speech model from choosing Russian or Greek letters
+unless you use a language written in them.
+
+**Falco is still in development, so the next release will be 0.2.8.** Numbers
+like 2.7 suggest a stable app, and it isn't one yet; 1.0 will be. Install 2.7.1
+first: older versions will not offer you 0.2.8.
+
+[2.7.1 release notes](docs/releases/v2.7.1.md)
 
 ## Falco 2.7.0 — Live typing
 

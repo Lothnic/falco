@@ -67,12 +67,9 @@ def is_managed_install() -> bool:
     return package_path().startswith(releases) and os.path.exists(launcher())
 
 
-def _version_tuple(version: str) -> Tuple[int, ...]:
-    return tuple(int(part) for part in version.lstrip("v").split(".") if part.isdigit())
-
-
 def is_newer(latest: str, current: str) -> bool:
-    return _version_tuple(latest) > _version_tuple(current)
+    from .update_checker import compare_versions
+    return compare_versions(current, latest)
 
 
 def current_version() -> str:
