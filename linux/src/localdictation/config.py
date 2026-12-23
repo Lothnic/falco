@@ -251,6 +251,9 @@ class Settings:
     auto_timeout_minutes: int = 5       # minutes of inactivity before auto-stop
     recording_indicator: bool = True    # show visual recording indicator near cursor
     rune_live_preview: bool = False
+    # With rune_live_preview: refresh the draft about every 0.4 s and keep
+    # words two passes agreed on fixed (live_words.py). Experimental.
+    live_preview_words: bool = False
     # Hear a dictation in phrases while the speaker talks, so the release only
     # transcribes the last one (streaming.py). Off by default until it has run
     # on real microphones across desktops: the whole-file pass is the known path.
@@ -313,6 +316,9 @@ class Settings:
     chunk_pause_seconds: float = 0.8
     # decide the mark at a pause by hearing both chunks together
     chunk_context_marks: bool = True
+    # in English: type each word as it's said (live_stream.py), replaced by its
+    # phrase's own text at the pause, with or without chunked_dictation
+    type_live_words: bool = True
     # count words/dictations/speaking time per day (stats.py; numbers only, never text)
     usage_stats: bool = True
     # put back what the user had copied after pasting a dictation (clipboard.ClipboardKeeper,
@@ -958,6 +964,7 @@ LIVE_APPLIED_KEYS = {
     "indicator_sensitivity",
     "indicator_follows_window",
     "rune_live_preview",
+    "live_preview_words",
     "streaming_dictation",
 
     # The dictation service never reads these at all — they belong to
@@ -996,6 +1003,7 @@ LIVE_APPLIED_KEYS = {
     "chunked_dictation",
     "chunk_pause_seconds",
     "chunk_context_marks",
+    "type_live_words",
     # Usage stats; read into a module global on each reload, checked per dictation.
     "usage_stats",
     # Read into a module global on each reload, checked on each paste.

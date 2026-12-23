@@ -177,6 +177,31 @@ mv -Tf -- "$link_stage/falco" "$bin_path"
 
 legacy_migration commit
 
+# A release is about 370 MB, and every update used to leave one behind. Kept:
+# this one, and the one the command ran before, whose service is still
+# running until it restarts (Python imports its modules as it needs them)
+# and which is the way back. Then the UI builds no kept release links to.
+previous_release=""
+[[ -n "$old_launcher" ]] && previous_release="$(dirname -- "$old_launcher")"
+for dir in "$install_base"/releases/*/; do
+    dir="${dir%/}"
+    if [[ "$dir" != "$release_dir" && "$dir" != "$previous_release" ]]; then
+        rm -rf -- "$dir"
+    fi
+done
+for dir in "$install_base"/rune/*/; do
+    dir="${dir%/}"
+    used=0
+    for kept in "$release_dir" "$previous_release"; do
+        if [[ -n "$kept" && "$(readlink -- "$kept/bin/phonon-overlay" || true)" == "$dir/"* ]]; then
+            used=1
+        fi
+    done
+    if [[ "$used" == 0 ]]; then
+        rm -rf -- "$dir"
+    fi
+done
+
 printf '\nInstalled Falco %s. Start it from your applications or run %s.\n' "$version" "$bin_path"
 printf 'On first run, download the default speech model (about 670 MB).\n'
 printf 'The optional refiner in Settings → Refiner adds about 1 GB.\n'

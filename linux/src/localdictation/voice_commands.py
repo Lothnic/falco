@@ -20,6 +20,21 @@ from .window_classes import is_terminal_class
 logger = setup_logger(__name__)
 
 
+def is_command(raw: str) -> bool:
+    """Whether any of the commands below, or "edit that", would take *raw*:
+    asked before they run, so the words typed as it was said go first."""
+    if detect_undo_command(raw) or _is_fix_word(raw) or voice_actions.is_command(raw):
+        return True
+    if live.voice_navigation:
+        from . import voice_navigation as nav
+        if nav.parse(raw) is not None:
+            return True
+    if live.voice_editing:
+        from . import voice_edit_rules
+        return voice_edit_rules.spoken_edit(raw) is not None
+    return False
+
+
 def handle_undo(raw: str, beeps_on: bool, notify_on: bool) -> bool:
     """Check if raw text is an undo command and execute it.
 
@@ -156,11 +171,14 @@ _FIX_WORD_PHRASES = frozenset({
 })
 
 
+def _is_fix_word(raw: str) -> bool:
+    return " ".join(re.sub(r"[^\w\s]", " ", raw.lower()).split()) in _FIX_WORD_PHRASES
+
+
 def handle_fix_word(raw: str, beeps_on: bool) -> bool:
     """"fix that word": open Fix a Word over the app, on the newest dictation.
     True when the dictation was that command."""
-    said = " ".join(re.sub(r"[^\w\s]", " ", raw.lower()).split())
-    if said not in _FIX_WORD_PHRASES:
+    if not _is_fix_word(raw):
         return False
     logger.info("Voice command: fix that word")
     # Right after a dictation, in its window, Fix a Word can also fix it in

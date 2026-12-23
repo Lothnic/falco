@@ -74,7 +74,8 @@ class IndicatorSettings(Tab):
         preview.set_active(self.config.get("rune_live_preview", False))
         preview.set_tooltip_text("Shows recent words while you speak with Parakeet on the CPU, "
                                 "and streams cleanup while the refiner finishes. "
-                                 "Uses extra processing during recording.")
+                                 "Uses extra processing during recording. "
+                                 "Hidden while words are typed as you speak.")
         preview.connect("toggled", lambda value: self.update_config(
             "rune_live_preview", value.get_active()))
         grid.attach(preview, 0, row, 2, 1)

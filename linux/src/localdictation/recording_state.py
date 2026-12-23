@@ -66,6 +66,14 @@ class Message:
     # Its recording's entry in Recent Dictations, all its phrases, typed or
     # tried (last_dictation.remember_said).
     said: str = field(default="", repr=False)
+    # Words the streaming model heard, typed as they were said (Type words as
+    # you speak), since its last phrase went in, and the window they went
+    # to: taken back before that phrase's own text (type_at_pause).
+    live_typed: str = field(default="", repr=False)
+    live_where: tuple | None = field(default=None, repr=False)
+    # What goes between the phrase before and those words (", "), decided
+    # while they are still on screen: typed with the text that replaces them.
+    live_owed: str = field(default="", repr=False)
     # Its screen copy: the text it believes it put on screen in
     # shown_window, ending at the cursor while it's the last typed, which
     # "fix that word" and "edit that" work on; None once that can't be
@@ -123,6 +131,14 @@ class Recording:
     # Sample count and generation for the optional Rune draft.
     preview_samples: int = 0
     preview_generation: int | None = None
+    # Per-word preview (live_words.py); None keeps the plain draft.
+    live_words: object = None
+    # Word-by-word from the streaming model (live_stream.py), in English;
+    # takes the place of the preview passes above.
+    live_stream: object = None
+    # Type words as you speak: the streaming model's settled words are typed
+    # (type_at_pause.type_live_words), each phrase's replaced by its own text.
+    live_typing: bool = False
     # Streaming dictation (streaming.py): the committed phrases so far, and
     # the pause detector that decides where one may end. Both None unless the
     # option is on and this recording is long enough to stream.
@@ -140,6 +156,12 @@ class Recording:
     # and how many phrases it has cut so far.
     chunker: object = None
     chunks_submitted: int = 0
+    # Samples at the microphone's rate before the last cut: live words heard
+    # before it belong to a phrase already typed.
+    cut_samples: int = 0
+    # The pause going on has been used to guess the phrase's refinement
+    # (recording._guess_at_pause).
+    pause_guessed: bool = False
     # Whether the audio after the last cut holds speech, judged at the stop
     # (recording._rest_holds_speech); without it the rest isn't transcribed.
     rest_has_speech: bool = True

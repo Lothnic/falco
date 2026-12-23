@@ -42,10 +42,15 @@ def test_failed_drafter_restarts_once_with_ordinary_decoding(monkeypatch):
     engine._stopped = False
     engine._using_drafter = True
     engine._draft_disabled = False
+    engine._drafter_exits = 0
     engine.start = Mock()
     stop = Mock()
     monkeypatch.setattr(ai_server.engine_process, 'stop', stop)
-    assert engine._fallback_from_drafter(proc)
+    # One exit after it was ready is a crash like any other: started again
+    # with the drafter. A second, or one at startup, falls back.
+    assert not engine._fallback_from_drafter(proc, after_ready=True)
+    assert engine._using_drafter and not engine._draft_disabled
+    assert engine._fallback_from_drafter(proc, after_ready=True)
     assert engine._draft_disabled
     assert not engine._using_drafter
     engine.start.assert_called_once()
@@ -115,3 +120,15 @@ def test_declining_the_drafter_download_leaves_acceleration_off(monkeypatch):
     download.assert_not_called()
     prefs.update_config.assert_not_called()
     prefs._untick_ai_feature.assert_called_once()
+
+
+def test_a_drafter_that_will_not_start_falls_back_at_once(monkeypatch):
+    engine = ai_server.AIServer.__new__(ai_server.AIServer)
+    proc = Mock()
+    engine._proc, engine._lock, engine._ready = proc, Lock(), Event()
+    engine._stopped, engine._using_drafter, engine._draft_disabled = False, True, False
+    engine._drafter_exits = 0
+    engine.start = Mock()
+    monkeypatch.setattr(ai_server.engine_process, 'stop', Mock())
+    assert engine._fallback_from_drafter(proc)
+    assert engine._draft_disabled

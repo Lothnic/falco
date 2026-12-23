@@ -174,8 +174,12 @@ def transcribe_and_inject(frames, rec_sr, beeps_on, smart_quotes, notify_on,
     try:
         # Once before the engine hears it, once after: a phrase can be
         # queued or transcribed when Esc cancels its recording.
-        audio_f32 = None if _cancelled(job) else _audio_to_hear(frames, rec_sr, job)
-        raw = None if audio_f32 is None else _hear(audio_f32, job, t0)
+        raw = None
+        try:
+            audio_f32 = None if _cancelled(job) else _audio_to_hear(frames, rec_sr, job)
+            raw = None if audio_f32 is None else _hear(audio_f32, job, t0)
+        finally:
+            _clear_for_a_command(raw, job)
         if raw is None or _cancelled(job) or _check_focus_lost(job):
             return
         raw, in_password = _before_the_words(raw, audio_f32, job)
@@ -185,6 +189,8 @@ def transcribe_and_inject(frames, rec_sr, beeps_on, smart_quotes, notify_on,
         # runs and no key is pressed for a cancelled recording.
         if raw is None or _cancelled(job):
             return
+        # The phrase before can have changed it, to "press enter".
+        _clear_for_a_command(raw, job)
         # "literal open Firefox" types "open Firefox". Read before a command
         # runs or the mouse grid closes: "literal five" types "five" while
         # the grid shows.
@@ -219,10 +225,23 @@ def transcribe_and_inject(frames, rec_sr, beeps_on, smart_quotes, notify_on,
         beeps.beep(beeps_on, *CANCEL_BEEP)
         notify_module.notify("Transcription failed", _shortened(str(e), 120))
     finally:
+        # Whatever ended it early: replaced by its text, there are none.
+        type_at_pause.take_back_live_words(message)
         if chunk_role != "middle":
             # After the words, never before them: keyboard options changed
             # since the start count from the next press of the key.
             modifier_hotkeys.read_compose_keys()
+
+
+def _clear_for_a_command(raw, job: _Job) -> None:
+    """Take the words typed as they were said off the screen, unless *raw* is
+    plain text: they then stay until it replaces them, up to a second
+    later. A command, a key or nothing at all needs the text as it was
+    before them."""
+    if job.message.live_typed and (
+            raw is None or job.message.edit_waiting is not None or mouse_grid.showing()
+            or split_key_command(raw)[1] or voice_commands.is_command(raw)):
+        type_at_pause.take_back_live_words(job.message)
 
 
 def _nothing_to_type(raw: str, said: str, in_password: bool, job: _Job) -> bool:
@@ -272,6 +291,7 @@ def _nothing_in_chunk(what: str, job: _Job) -> bool:
     if job.chunk_role is None:
         return False
     logger.info(f"Chunk ({job.chunk_role}) {what}; nothing typed for it")
+    type_at_pause.take_back_live_words(job.message)     # before the last mark goes in
     if job.chunk_role == "last":
         type_at_pause.end_in_a_pause(job.message, job.beeps_on, job.auto_space, job.auto_period,
                                      job.injection_mode, job.language)
@@ -460,6 +480,9 @@ def _shape_text(raw: str, said: str, key, job: _Job):
     # A correction said after a pause ("meet at three" ... "no wait,
     # four") goes to the AI together with the phrase it corrects.
     across = type_at_pause.corrects_across_pause(raw, job.chunk_role, job.message)
+    if across:
+        # The phrase before is about to be erased: it must end at the cursor.
+        type_at_pause.take_back_live_words(job.message)
     text = dictation_text.prepare_text(raw, job.smart_quotes, chunk_period, job.auto_space,
                                        app_kind=kind, ai=not across, refiner_mode=mode,
                                        serial=job.serial)
@@ -534,6 +557,8 @@ def _deliver(words: _Words, audio_f32, job: _Job) -> None:
     even if typing lands in the wrong window or fails outright."""
     if _check_focus_lost(job):
         return
+    if send_countdown.owes_space():
+        type_at_pause.take_back_live_words(job.message)     # it goes before them
     send_countdown.type_owed_space(before=words.text)
     text = words.text
     chunked = job.chunk_role is not None

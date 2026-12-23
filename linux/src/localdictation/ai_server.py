@@ -51,6 +51,7 @@ class AIServer:
         self._acceleration = bool(cfg.refiner_acceleration)
         self._draft_disabled = False
         self._using_drafter = False
+        self._drafter_exits = 0
         self._warm_up = warm_up
         self._proc = None
         self._port = None
@@ -158,11 +159,18 @@ class AIServer:
         else:
             logger.error(f"{why}; not trying again until the AI is turned off and on")
 
-    def _fallback_from_drafter(self, proc):
-        """Retry once without drafting if acceleration cannot run on this device."""
+    def _fallback_from_drafter(self, proc, after_ready=False):
+        """Retry once without drafting if acceleration cannot run on this
+        device: at once when it didn't start, and the second time a server
+        that was *after_ready* exits. Once is a crash like any other (out of
+        memory, a driver reset): it is started again with the drafter."""
         with self._lock:
             if self._stopped or self._proc is not proc or not self._using_drafter:
                 return False
+            if after_ready:
+                self._drafter_exits += 1
+                if self._drafter_exits < 2:
+                    return False
             self._proc = None
             self._ready.clear()
             self._draft_disabled = True
@@ -196,7 +204,7 @@ class AIServer:
         if not self._ready.is_set() or proc.poll() is None:
             return
         logger.warning(f"AI engine exited (code {proc.returncode}); starting it again")
-        if self._fallback_from_drafter(proc):
+        if self._fallback_from_drafter(proc, after_ready=True):
             return
         self._ready.clear()
         self.start(_replacing=proc)

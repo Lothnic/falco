@@ -1,51 +1,69 @@
 use rune::tok::type_;
 use rune::{
-    Align, App, AppSpec, Color, Cx, El, OverlayOptions, OverlaySpec, ScreenEdge, col, el, row, text,
+    Align, App, AppSpec, Color, Cx, Cycle, El, OverlayOptions, OverlaySpec, ScreenEdge, col, el,
+    row, text,
 };
 use std::io::{self, BufRead, Write};
 
 const HUD_SIZE: (f32, f32) = (408.0, 118.0);
 
-#[derive(Clone)]
+/// How many recent levels the meter shows: about 0.7 s at 20 a second.
+const BARS: usize = 13;
+/// "Finishing…": a glow passing over the resting dots, left to right.
+const SWEEP: &[(f32, f32)] = &[(0.0, 0.45), (0.2, 1.0), (0.5, 0.45), (1.0, 0.45)];
+
+#[derive(Clone, Default)]
 struct Hud {
-    level: f32,
+    /// Recent microphone levels, the newest last.
+    levels: [f32; BARS],
     processing: bool,
     command: bool,
     draft: String,
 }
-impl Default for Hud {
-    fn default() -> Self {
-        Self {
-            level: 0.25,
-            processing: false,
-            command: false,
-            draft: String::new(),
-        }
+impl Hud {
+    fn hear(&mut self, level: f32) {
+        self.levels.rotate_left(1);
+        self.levels[BARS - 1] = level.clamp(0.0, 1.0);
     }
 }
+/// Linear light, as Rune takes it, not the sRGB values of a colour picker.
 fn c(r: f32, g: f32, b: f32) -> Color {
     Color { r, g, b, a: 1.0 }
 }
+fn surface() -> Color {
+    c(0.010, 0.016, 0.019)
+}
+fn edge() -> Color {
+    c(0.045, 0.062, 0.068)
+}
+fn ink() -> Color {
+    c(0.88, 0.92, 0.91)
+}
 fn view(s: &Hud, _: &mut Cx<Hud>) -> El {
     let accent = if s.processing {
-        c(0.57, 0.69, 0.83)
+        c(0.50, 0.66, 0.84)
+    } else if s.command {
+        c(0.91, 0.55, 0.20)
     } else {
-        c(0.39, 0.84, 0.72)
+        c(0.30, 0.80, 0.62)
     };
-    let bars = [0.35_f32, 0.65, 0.9, 0.65, 0.35];
-    let mut meter = row().key("meter").gap(3.0).center().h(24.0);
-    for (i, shape) in bars.iter().enumerate() {
-        let h = if s.processing {
-            5.0
+    let mut meter = row().key("meter").gap(2.0).center().h(24.0);
+    for (i, level) in s.levels.iter().enumerate() {
+        let mut bar = el().key(format!("bar-{i}")).radius(1.5).fill(accent);
+        bar = if s.processing {
+            bar.size(3.0, 3.0).cycle(Cycle {
+                period: 1.4,
+                phase: i as f32 / BARS as f32 * 0.6,
+                stops: SWEEP,
+                still: 0.7,
+                fps: 30.0,
+            })
         } else {
-            (4.0 + shape * s.level.clamp(0.0, 1.0) * 18.0).max(4.0)
+            // Older sound fades out towards the left.
+            bar.size(3.0, 3.0 + level * 19.0)
+                .opacity(0.35 + 0.65 * (i + 1) as f32 / BARS as f32)
         };
-        meter = meter.child(
-            el().key(format!("bar-{i}"))
-                .size(3.0, h)
-                .radius(1.5)
-                .fill(accent),
-        );
+        meter = meter.child(bar);
     }
     let label = if s.processing {
         "Finishing…"
@@ -65,17 +83,19 @@ fn view(s: &Hud, _: &mut Cx<Hud>) -> El {
     if !s.draft.is_empty() {
         overlay = overlay.child(
             row()
+                .key("draft-card")
                 .max_w(390.0)
-                .px(16.0)
+                .px(14.0)
                 .py(8.0)
                 .center_y()
                 .radius(12.0)
-                .fill(c(0.10, 0.14, 0.17))
+                .fill(surface())
+                .border(1.0, edge())
                 .child(
                     text(s.draft.clone())
                         .key("draft")
                         .font(type_::BODY)
-                        .color(c(0.96, 0.98, 0.97))
+                        .color(ink())
                         .wrap()
                         .max_lines(2),
                 ),
@@ -84,47 +104,52 @@ fn view(s: &Hud, _: &mut Cx<Hud>) -> El {
     overlay.child(
         row()
             .key("pill")
-            .h(44.0)
-            .px(17.0)
+            .h(38.0)
+            .pl(16.0)
+            .pr(13.0)
             .gap(12.0)
             .center()
-            .radius(22.0)
-            .fill(c(0.10, 0.14, 0.17))
+            .radius(19.0)
+            .fill(surface())
+            .border(1.0, edge())
             .shadow(
                 4.0,
-                18.0,
+                16.0,
                 Color {
                     r: 0.0,
                     g: 0.0,
                     b: 0.0,
-                    a: 0.27,
+                    a: 0.35,
                 },
             )
             .child(meter)
             .child(
-                text(label)
-                    .key("status")
-                    .font(type_::LABEL)
-                    .color(c(0.96, 0.98, 0.97)),
+                // As wide as the longest label, so the pill never changes size.
+                row()
+                    .min_w(63.0)
+                    .child(text(label).key("status").font(type_::LABEL).color(ink())),
             ),
     )
 }
+/// A spoken phrase, for the rendered scenes.
+const SPEECH: [f32; BARS] = [
+    0.1, 0.35, 0.7, 0.5, 0.2, 0.05, 0.3, 0.8, 1.0, 0.6, 0.4, 0.75, 0.5,
+];
 fn spec() -> AppSpec<Hud> {
     AppSpec {
         scenes: &[
             ("listening", |s| {
-                s.level = 0.8;
-                s.command = false;
+                s.levels = SPEECH;
             }),
             ("command", |s| {
+                s.levels = SPEECH;
                 s.command = true;
-                s.processing = false;
             }),
             ("processing", |s| {
                 s.processing = true;
-                s.command = false;
             }),
             ("draft", |s| {
+                s.levels = SPEECH;
                 s.draft = "Let's move the design review to Friday morning.".into();
             }),
         ],
@@ -171,12 +196,7 @@ fn main() {
             let mut words = line.split_whitespace();
             match words.next() {
                 Some("show") => {
-                    overlay.update(|s, _| {
-                        s.processing = false;
-                        s.command = false;
-                        s.level = 0.0;
-                        s.draft.clear();
-                    });
+                    overlay.update(|s, _| *s = Hud::default());
                     overlay.show();
                 }
                 Some("hide") => {
@@ -196,7 +216,7 @@ fn main() {
                 Some("level") => {
                     if let Some(Ok(level)) = words.next().map(str::parse::<f32>) {
                         if level.is_finite() {
-                            overlay.update(move |s, _| s.level = level.clamp(0.0, 1.0));
+                            overlay.update(move |s, _| s.hear(level));
                         }
                     }
                 }
@@ -212,4 +232,22 @@ fn main() {
         control.quit();
     });
     app.run();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_newest_level_is_last_and_old_ones_leave() {
+        let mut hud = Hud::default();
+        hud.hear(2.0);
+        assert_eq!(hud.levels[BARS - 1], 1.0);
+        hud.hear(0.5);
+        assert_eq!(hud.levels[BARS - 2..], [1.0, 0.5]);
+        for _ in 0..BARS {
+            hud.hear(0.0);
+        }
+        assert_eq!(hud.levels, [0.0; BARS]);
+    }
 }

@@ -93,6 +93,11 @@ developer_mode = "auto"
 # Add the names the refiner's spelling/capital fixes reveal (learned_words.py).
 learn_words = True
 rune_live_preview = False
+live_preview_words = False
+# Type words as you speak (type_at_pause.type_live_words) is on and works with
+# the language and typing method chosen. Rune's transcript stays hidden then:
+# the words are already in the app.
+type_live_words = False
 # Hear a dictation in phrases while the speaker talks (streaming.py), so the
 # release only transcribes the last one.
 streaming_dictation = False
@@ -121,7 +126,7 @@ def apply(cfg):
     global log_transcripts, usage_stats, restore_clipboard, pause_media, duck_audio
     global resume_media
     global paste_last_hotkey, command_mode, command_hotkey
-    global refiner_mode, rune_live_preview
+    global refiner_mode, rune_live_preview, live_preview_words, type_live_words
     global developer_mode
     global learn_words
     global streaming_dictation
@@ -137,7 +142,15 @@ def apply(cfg):
     auto_stop_seconds = float(cfg.auto_stop_seconds) if cfg.auto_stop_silence else 0.0
     chunk_cfg = cfg
     chunk_context_marks = bool(cfg.chunk_context_marks)
-    pause = float(cfg.chunk_pause_seconds) if cfg.chunked_dictation else 0.0
+    from .recommend import effective_language
+    numbers_language = effective_language(cfg)
+    # In effect only where it can work: the streaming model hears English, and
+    # someone who chose "paste" has apps or a layout that typing fails in. It
+    # needs the pauses, where each phrase replaces its words.
+    type_live_words = bool(cfg.type_live_words and cfg.injection_mode.lower() != "paste"
+                           and numbers_language.lower().startswith("en"))
+    pause = (float(cfg.chunk_pause_seconds) if cfg.chunked_dictation or type_live_words
+             else 0.0)
     if pause > 0 and auto_stop_seconds > 0 and pause >= auto_stop_seconds:
         # A pause as long as auto-stop's would end the recording instead of
         # the chunk, so the chunk pause gives way.
@@ -159,13 +172,12 @@ def apply(cfg):
         numbers_mode = "small_as_words" if cfg.numbers_small_as_words else "all"
     else:
         numbers_mode = None
-    from .recommend import effective_language
-    numbers_language = effective_language(cfg)
     ai_corrections = bool(cfg.ai_corrections)
     refiner_mode = cfg.refiner_mode
     developer_mode = cfg.developer_mode
     learn_words = bool(cfg.learn_words)
     rune_live_preview = cfg.rune_live_preview
+    live_preview_words = bool(cfg.live_preview_words)
     streaming_dictation = bool(cfg.streaming_dictation)
     voice_editing = bool(cfg.voice_editing)
     # Command Mode rewrites and drafts through the same local AI.

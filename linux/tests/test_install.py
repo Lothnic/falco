@@ -177,12 +177,16 @@ def test_exact_010_is_removed_before_reinstall_and_personal_data_survives(instal
     config.mkdir(parents=True)
     (config / "config.toml").write_text('hotkey = "F8"\n')
     # The replacement must be built after the old app has left its active path.
+    # Only 0.1.0 leaves: 2.5.1 is still there while the replacement builds.
     executable(Path(install_env["HOME"]) / "stubs/uv",
-               '#!/bin/sh\nif [ -e "$FALCO_TEST_OLD_RELEASE" ]; then exit 93; fi\nexit 0\n')
-    result = run_installer(LOCAL_INSTALLER, install_env, FALCO_TEST_OLD_RELEASE=str(old))
+               '#!/bin/sh\nif [ -e "$FALCO_TEST_OLD_RELEASE" ]; then exit 93; fi\n'
+               'if [ ! -d "$FALCO_TEST_NEWER" ]; then exit 94; fi\nexit 0\n')
+    result = run_installer(LOCAL_INSTALLER, install_env, FALCO_TEST_OLD_RELEASE=str(old),
+                           FALCO_TEST_NEWER=str(newer))
     assert result.returncode == 0, result.stderr
     assert not old.exists()
-    assert newer.is_dir()
+    # Then, with the new release in, the unused one is cleaned up.
+    assert not newer.exists()
     assert launcher.resolve().parent != old
     assert str(old) not in desktop.read_text()
     assert (data / "model.gguf").read_bytes() == b"keep model"
@@ -216,3 +220,23 @@ def test_installed_launcher_ignores_an_old_pythonpath(install_env):
     run = subprocess.run([str(launcher), "--version"], env=install_env | {"PYTHONPATH":str(old.parent)},
                          capture_output=True, text=True, check=True)
     assert run.stdout.strip() == version
+
+
+def test_an_upgrade_keeps_only_the_new_and_the_previous_release(install_env):
+    base = Path(install_env["PHONON_INSTALL_BASE"])
+    older, previous = legacy_release(install_env, "2.5.0"), legacy_release(install_env, "2.6.1")
+    for release in (older, previous):
+        rune = base / "rune" / release.name
+        rune.mkdir(parents=True)
+        (release / "bin").mkdir()
+        (release / "bin/phonon-overlay").symlink_to(rune / "phonon-overlay")
+    launcher = Path(install_env["PHONON_BIN_DIR"]) / "falco"
+    launcher.parent.mkdir()
+    launcher.symlink_to(previous / "run.sh")
+    result = run_installer(LOCAL_INSTALLER, install_env)
+    assert result.returncode == 0, result.stderr
+    new = launcher.resolve().parent
+    assert sorted(p.name for p in (base / "releases").iterdir()) == sorted([new.name, "2.6.1"])
+    import tomllib
+    version = tomllib.loads((ROOT / "linux/pyproject.toml").read_text())["tool"]["poetry"]["version"]
+    assert sorted(p.name for p in (base / "rune").iterdir()) == sorted([version, "2.6.1"])

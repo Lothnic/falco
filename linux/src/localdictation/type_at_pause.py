@@ -6,6 +6,7 @@ hear both together and judge it (a comma, a period, a question going on);
 a phrase that corrects the one before ("no wait, four") is fixed with it
 by the AI."""
 import contextlib
+import re
 import threading
 from collections.abc import Callable
 
@@ -68,6 +69,7 @@ def cut_chunk(rec, chunker):
     pause stays in rec.frames, the start of the next phrase."""
     frames, rec.frames = chunking.take_cut(rec.frames, chunker.cut_from_end())
     rec.chunks_submitted += 1
+    rec.cut_samples += sum(len(f) for f in frames) // 2
     number, rec_sr, message = rec.chunks_submitted, rec.samplerate, rec.message
     pause = chunker.last_pause
     # Hands-free's "stop when quiet" waits from now until the phrase is
@@ -80,10 +82,10 @@ def cut_chunk(rec, chunker):
     # between counting this chunk and queuing it, and queue the last chunk
     # ahead of it. put() on the unbounded queue never blocks.
     dictation_worker.submit(lambda: _transcribe_chunk(
-        frames, rec_sr, number, pause, message, detector))
+        frames, rec_sr, number, pause, message, detector, rec.stream_serial))
 
 
-def _transcribe_chunk(frames, rec_sr, number, pause, message, detector):
+def _transcribe_chunk(frames, rec_sr, number, pause, message, detector, serial=None):
     """Transcribe and type chunk *number*, cut during the recording after a
     *pause* (seconds), with the settings as they are now, into *message*,
     as transcribe_phrase's *message*. *detector* is that recording's hands-free silence
@@ -95,8 +97,10 @@ def _transcribe_chunk(frames, rec_sr, number, pause, message, detector):
     try:
         transcribe_phrase(frames, rec_sr, cfg.beeps, cfg.smart_quotes, cfg.notify, cfg.language,
                           cfg.auto_space, cfg.auto_period, cfg.injection_mode,
-                          chunk_role="middle", message=message)
+                          chunk_role="middle", message=message, serial=serial)
     finally:
+        if message.held_mark is not None:
+            message.held_mark["chunk"] = number
         if detector is not None:
             detector.release()
 
@@ -112,6 +116,9 @@ def arm_chunker(rec):
         # recording is typed whole when the key ends it.
         with contextlib.suppress(Unavailable):
             rec.chunker = PauseDetector(live.chunk_pause_seconds, rec.samplerate)
+            # For the refinements guessed in its pauses (recording._guess_at_pause).
+            from . import refiner_prefetch
+            rec.stream_serial = refiner_prefetch.begin()
     # Started here, so the audio callback never has to start it.
     dictation_worker.worker()
     if live.streaming_dictation:
@@ -224,6 +231,135 @@ def _erase_typed(text: str) -> bool:
     return bool(deleted)
 
 
+def type_live_words(rec, words) -> None:
+    """On the dictation worker: type *words*, settled words the streaming
+    model heard in recording *rec*, ahead of their phrase (Type words as you
+    speak). They are typed as keys, never pasted, and only into the window
+    the first went to; take_back_live_words removes them before the
+    phrase's own text goes in."""
+    message = rec.message
+    if rec.captured or message.cancelled:
+        return
+    now = focused_window.look()
+    if message.live_where is not None and focused_window.changed(message.live_where, now):
+        return
+    # The nearer to the text to come, the less of them it replaces.
+    words = [_as_written(word) for word in words]
+    if not message.live_typed and not rec.chunks_submitted and _begins_a_sentence(now):
+        words[0] = words[0][:1].upper() + words[0][1:]
+    # A phrase before this one ends without its space, held back with its
+    # mark, unless it ended on one of its own ("us, ").
+    spaced = message.held_mark is None and rs.state.last_inserted_text[-1:].isspace()
+    text = (" " if message.live_typed or (rec.chunks_submitted and not spaced) else ""
+            ) + " ".join(words)
+    try:
+        with keyboard_output.delivering(now), keyboard_output.until_cancelled(message):
+            typed = keyboard_output.output_backend().type_text(text)
+    except virtual_keyboard.GaveUp:
+        return
+    except virtual_keyboard.StoppedPartway:
+        # How much went in isn't known: nothing is taken back, so the
+        # speaker's own text never is. The phrase goes in after it.
+        logger.warning("Typing words as you speak stopped partway; they stay for this phrase")
+        message.live_typed = ""
+        rec.live_typing = False
+        return
+    if typed:
+        message.live_typed += text
+        message.live_where = now
+        _mark_before_live_words(rec)
+
+
+def _as_written(word: str) -> str:
+    """The streaming model writes in lower case: "i" and "i'm" with a capital."""
+    return "I" + word[1:] if re.match(r"i(?:'|$)", word) else word
+
+
+def _begins_a_sentence(where) -> bool:
+    """Whether a dictation begun in *where* will start with a capital, as far
+    as is known before it's heard (dictation_text.prepare_text)."""
+    kind = app_kind(where[0]) if live.adapt_to_app else ""
+    return kind != "terminal" and not rs.state.continue_mid_sentence
+
+
+# Live words of a phrase typed before the engine is asked for the mark ahead
+# of them: enough to hear whether they carry the sentence on.
+MARK_AFTER_WORDS = 3
+
+
+def _mark_before_live_words(rec) -> None:
+    """Once a phrase's first live words are in, put the mark the phrase
+    before it ends on ahead of them, as heard so far. For the screen only:
+    resolve_boundary decides it again from the whole phrase, and where the
+    two agree there is that much less to replace. On a graphics card, where
+    hearing both takes under a tenth of a second."""
+    message = rec.message
+    pending = message.held_mark
+    if (pending is None or pending.get("shown") or not engine.on_graphics_card()
+            or len(message.live_typed.split()) < MARK_AFTER_WORDS):
+        return
+    with chunk_lock:
+        # Cut again since: that phrase's own text is next, and decides it.
+        if rec.captured or pending.get("chunk") != rec.chunks_submitted:
+            return
+        frames = list(rec.frames)
+    pending["shown"] = True
+    from . import recording, resampling
+    audio = recording.frames_f32(frames)
+    if rec.samplerate != engine.SAMPLE_RATE:
+        audio = resampling.resample(audio, rec.samplerate, engine.SAMPLE_RATE)
+    mark, _joint = _heard_in_context(pending, audio, live.chunk_cfg.language)
+    if not mark or message.cancelled:
+        return
+    shown = message.live_typed
+    words = shown.lstrip()
+    if mark in SENTENCE_ENDS:
+        words = words[:1].upper() + words[1:]
+    marked = f"{mark} {words}"
+    try:
+        with keyboard_output.delivering(message.live_where):
+            backend = keyboard_output.output_backend()
+            if backend.backspaces(len(shown)):
+                message.live_typed = ""
+                if backend.type_text(marked):
+                    message.live_typed = marked
+    except virtual_keyboard.GaveUp:
+        return
+    except virtual_keyboard.StoppedPartway:
+        logger.warning("The mark before words typed as you spoke stopped partway")
+        message.live_typed = ""
+        rec.live_typing = False
+
+
+def take_back_live_words(message) -> None:
+    """Backspace over the words typed as they were said since *message*'s
+    last phrase went in, and type what the phrase before is owed. For what
+    isn't plain text (a command, nothing heard, Esc): text replaces them
+    itself, once it's ready (delivery._replace_live_words). Not when another
+    window has the focus now: they stay where they went."""
+    typed, message.live_typed = message.live_typed, ""
+    owed, message.live_owed = message.live_owed, ""
+    if not typed:
+        return
+    now = focused_window.look()
+    paid = not owed
+    if focused_window.changed(message.live_where, now):
+        logger.info("Words typed as you spoke left in place: another window has the focus")
+    else:
+        try:
+            with keyboard_output.delivering(message.live_where):
+                backend = keyboard_output.output_backend()
+                if backend.backspaces(len(typed)) and owed and not message.cancelled:
+                    paid = backend.type_text(owed)
+        except (virtual_keyboard.GaveUp, virtual_keyboard.StoppedPartway) as e:
+            logger.warning(f"Words typed as you spoke not all taken back: {type(e).__name__}")
+    if not paid:
+        # Counted as typed when it was decided (_type_boundary).
+        rs.state.last_inserted_text = rs.state.last_inserted_text.removesuffix(owed)
+        if message.shown is not None:
+            message.shown = message.shown.removesuffix(owed)
+
+
 def correct_across_pause(text: str, message):
     """(text to type, text taken back) for a phrase of *message*'s recording
     that corrects the one before the pause.
@@ -262,6 +398,13 @@ def _type_boundary(message, pending: dict, tail: str, injection_mode: str) -> No
     if not tail:
         return
     last_dictation.remember_said(tail, True, message)
+    if message.live_typed:
+        # The next phrase's words are on screen after it: it goes in with the
+        # text that replaces them, so they needn't leave the screen for it.
+        message.live_owed = tail
+        last_dictation.remember_shown(tail, True, True, message)
+        rs.state.last_inserted_text = pending["typed"] + tail
+        return
     # Only into the phrase's window: the context pass before this can take a while.
     ok = delivery.inject_text(tail, injection_mode, into=pending["where"],
                               message=message) == "ok"

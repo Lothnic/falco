@@ -63,7 +63,8 @@ def processing(overlay, generation, message):
             setter(generation, _short(text))
         return None
 
-    _local.callback = preview if setter and generation is not None and live.rune_live_preview else None
+    shown = live.rune_live_preview and not live.type_live_words
+    _local.callback = preview if setter and generation is not None and shown else None
     try:
         yield
     finally:

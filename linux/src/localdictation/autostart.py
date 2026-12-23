@@ -84,6 +84,11 @@ def get_launch_command(prefer_installed_appimage: bool = False) -> str | None:
     if appimage_command:
         return appimage_command
 
+    from . import self_update
+    if self_update.is_managed_install():
+        # install.sh's command, which every update points at the new
+        # release; a release's own files go two updates later.
+        return f"{desktop_exec_program(self_update.launcher())} --background"
     if installation.get_install_type() == "source":
         program = source_install.command()
         return desktop_exec_program(program) if program else None

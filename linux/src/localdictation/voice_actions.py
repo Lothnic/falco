@@ -58,6 +58,11 @@ def _parse(raw: str):
                                  actions=live.open_apps, grid=mouse_grid.showing())
 
 
+def is_command(raw: str) -> bool:
+    """Whether the dictation *raw* is one of the commands run here."""
+    return _parse(raw) is not None
+
+
 def is_mouse_command(raw: str) -> bool:
     """Whether the dictation *raw* is a mouse command, with the grid as it is
     now. Those type nothing, so a password field lets them through: a voice

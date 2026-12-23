@@ -205,6 +205,11 @@ def main(argv=None):
         return transcribe_files(argv[1:])
     if any(option in argv for option in _TRAY_OPTIONS):
         return _tray_main(argv)
+    if argv == ["--background"]:
+        # Login (autostart.get_launch_command): the service alone. Through
+        # install.sh's command, no arguments would open the window too.
+        del sys.argv[1:]
+        return _tray_main([])
     if argv and argv[0] in ("help", "--help", "-h"):
         _print_usage()
         return 0

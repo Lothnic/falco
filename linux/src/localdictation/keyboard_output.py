@@ -221,13 +221,15 @@ class _ThisThread(threading.local):
     clipboard (_keeping); and a last check its keys must pass right
     before the first goes down, else None (a held send's space on its own
     may not go out with Alt or a dictation key down:
-    send_countdown.give_back_space)."""
+    send_countdown.give_back_space); and what a paste does once the
+    clipboard is ready, right before its key (delivery._replace_live_words)."""
     sends = 0
     into = None
     no_password_field = False
     cancel_with = None
     keep_clipboard = False
     last_check = None
+    before_paste = None
 
 
 this_thread = _ThisThread()
@@ -260,6 +262,12 @@ def delivering(into):
     password field (refuse_password_field), and with *into*, a look, only
     into that window (only_into)."""
     return _on_this_thread(into=into, no_password_field=True)
+
+
+def before_paste(action):
+    """*action*() runs inside once a paste's clipboard is ready, right before
+    its key: what it does to the text shows only as the paste lands."""
+    return _on_this_thread(before_paste=action)
 
 
 def until_cancelled(message):
@@ -656,6 +664,8 @@ def _send_paste(text, keeping):
         primary_holds_text = clipboard.copy_to_primary(text, WL_COPY_READY_TIMEOUT_S)
     if desktop_detect.is_gnome():
         time.sleep(WL_COPY_FOCUS_BACK_S)
+    if this_thread.before_paste is not None:
+        this_thread.before_paste()
     keystroke_start = time.time()
     if not send_paste_keystroke(focused_class, primary_holds_text):
         return False

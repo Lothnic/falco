@@ -623,6 +623,16 @@
     "choices": []
   },
   {
+    "section": "audio",
+    "key": "type_live_words",
+    "label": "Type words as you speak",
+    "hint": "English. Each word goes in as you say it; when you pause, the phrase is replaced by its cleaned-up text. Downloads a 194 MB model once. Turn off if an app's autocomplete gets in the way.",
+    "datatype": "bool",
+    "kind": "bool",
+    "value": "true",
+    "choices": []
+  },
+  {
     "section": "refiner",
     "key": "ai_corrections",
     "label": "Refine dictation",
@@ -900,7 +910,17 @@
     "section": "appearance",
     "key": "rune_live_preview",
     "label": "Show live transcript",
-    "hint": "Show provisional words and streamed cleanup in Rune.",
+    "hint": "Show provisional words above the overlay. Hidden while words are typed as you speak.",
+    "datatype": "bool",
+    "kind": "bool",
+    "value": "false",
+    "choices": []
+  },
+  {
+    "section": "appearance",
+    "key": "live_preview_words",
+    "label": "Word-by-word live transcript",
+    "hint": "Show each word as you say it. In English this downloads a 194 MB streaming model once; other languages refresh the transcript often and use more CPU.",
     "datatype": "bool",
     "kind": "bool",
     "value": "false",

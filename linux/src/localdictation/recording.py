@@ -21,6 +21,8 @@ from . import (
     engine,
     focused_window,
     keyboard_grab,
+    live_stream,
+    live_words,
     mic_stream,
     notices,
     resampling,
@@ -171,6 +173,13 @@ def stop_stream_safely(rec):
     stream, rec.stream = rec.stream, None
     if stream is not None:
         mic_stream.close(stream)
+    _stop_live_stream(rec)
+
+
+def _stop_live_stream(rec):
+    words, rec.live_stream = rec.live_stream, None
+    if words is not None:
+        words.close()
 
 
 def trim_auto_stop_tail(rec, frames):
@@ -270,6 +279,8 @@ def _sd_callback(rec, indata, frames_count, time_info, status):
         chunker = rec.chunker
         if chunker is not None and _heard(rec, "chunker", chunker, indata):
             type_at_pause.cut_chunk(rec, chunker)
+        elif chunker is not None:
+            _guess_at_pause(rec, chunker)
         # Streaming dictation: at a pause, the phrase so far is heard and
         # kept, so the release only has to transcribe what follows it.
         stream_pause = rec.stream_pause
@@ -277,7 +288,10 @@ def _sd_callback(rec, indata, frames_count, time_info, status):
             _stream_audio(rec, indata)
             if _heard(rec, "streaming", stream_pause, indata):
                 _queue_commit(rec)
-        if rec.preview_generation is not None:
+        words = rec.live_stream
+        if words is not None:
+            words.feed(block)
+        elif rec.preview_generation is not None:
             _queue_preview(rec, frames_count)
 
     # Hands-free auto-stop: when the speaker has finished, ask the service
@@ -295,23 +309,28 @@ def _sd_callback(rec, indata, frames_count, time_info, status):
 
 def _queue_preview(rec, frames_count):
     """Keep one bounded recognition job in flight, only on an idle worker."""
+    per_word = rec.live_words is not None
+    interval = live_words.INTERVAL_S if per_word else PREVIEW_INTERVAL_S
+    window = live_words.WINDOW_S if per_word else PREVIEW_WINDOW_S
     rec.preview_samples += frames_count
-    if (rec.preview_samples < rec.samplerate * PREVIEW_INTERVAL_S
+    if (rec.preview_samples < rec.samplerate * interval
             or not dictation_worker.idle()):
         return
     rec.preview_samples = 0
-    needed = 2 * rec.samplerate * PREVIEW_WINDOW_S
+    needed = 2 * rec.samplerate * window
     first = len(rec.frames)
     while first and needed > 0:
         first -= 1
         needed -= len(rec.frames[first])
     frames = rec.frames[first:]
+    slid = first > 0
     generation = rec.preview_generation
     overlay = indicator
-    dictation_worker.submit(lambda: _render_preview(rec, overlay, generation, frames))
+    dictation_worker.submit(
+        lambda: _render_preview(rec, overlay, generation, frames, window, slid))
 
 
-def _render_preview(rec, overlay, generation, frames):
+def _render_preview(rec, overlay, generation, frames, window=PREVIEW_WINDOW_S, slid=False):
     """Decode a recent audio window, leaving the final dictation untouched."""
     if not (rs.state.is_recording and rs.state.current is rec and not rec.captured
             and overlay.preview_available(generation)):
@@ -320,9 +339,11 @@ def _render_preview(rec, overlay, generation, frames):
         rec.preview_generation = None
         overlay.set_preview(generation, "")
         return
-    audio = frames_f32(frames)[-rec.samplerate * PREVIEW_WINDOW_S:]
+    audio = frames_f32(frames)[-rec.samplerate * window:]
     if rec.samplerate != engine.SAMPLE_RATE:
         audio = resampling.resample(audio, rec.samplerate, engine.SAMPLE_RATE)
+    if rec.live_words is not None and slid:
+        audio = live_words.from_a_quiet_start(audio, engine.SAMPLE_RATE)
     draft = engine.preview_transcript(audio)
     if not (rs.state.is_recording and rs.state.current is rec and not rec.captured
             and overlay.preview_available(generation)):
@@ -331,7 +352,67 @@ def _render_preview(rec, overlay, generation, frames):
         rec.preview_generation = None
         overlay.set_preview(generation, "")
     elif draft:
+        if rec.live_words is not None:
+            draft = rec.live_words.update(draft, slid)
         overlay.set_preview(generation, " ".join(draft.split())[-160:])
+
+
+def _start_preview(rec, generation):
+    """Rune's live transcript for *rec*: word by word from the streaming
+    model in English, else passes of the loaded Parakeet on the processor."""
+    if live.live_preview_words and _start_live_stream(rec, generation):
+        return
+    if engine.can_preview():
+        rec.preview_generation = generation
+        if live.live_preview_words:
+            rec.live_words = live_words.LiveWords()
+
+
+def _start_live_stream(rec, generation) -> bool:
+    """Hear *rec* with the streaming model, in English: for Rune's live
+    transcript when *generation* is an overlay's, and to type the words as
+    they are said when that's on, alongside Type at pause, whose phrases
+    replace them. False when neither applies or the model isn't ready."""
+    typing = (live.type_live_words and rec.chunker is not None
+              and not rec.message.dictation_check and not focused_window.is_password())
+    if not ((typing or generation is not None)
+            and live_stream.english(live.numbers_language)):
+        return False
+    words = live_stream.start(
+        rec.samplerate, functools.partial(_show_live, rec, indicator, generation),
+        functools.partial(_type_live, rec) if typing else None)
+    if words is None:
+        return False
+    rec.live_typing = typing
+    # The microphone opened before the overlay: what it heard meanwhile goes
+    # first, under the lock the callback appends under.
+    with type_at_pause.chunk_lock:
+        for block in rec.frames:
+            words.feed(block)
+        rec.live_stream = words
+    return True
+
+
+def _show_live(rec, overlay, generation, text):
+    """Draw the streaming model's *text*, off the audio thread."""
+    if rec.captured or generation is None or not overlay.preview_available(generation):
+        return
+    if focused_window.is_password():
+        _stop_live_stream(rec)
+        overlay.set_preview(generation, "")
+        return
+    overlay.set_preview(generation, text[-160:])
+
+
+def _type_live(rec, words):
+    """Hand the streaming model's settled *words*, [(start seconds, word)],
+    to the dictation worker to type, after anything queued before them. A
+    word heard before the last pause's cut is left out: its phrase has gone
+    to be typed whole."""
+    cut_s = rec.cut_samples / rec.samplerate
+    fresh = [word for start, word in words if start >= cut_s]
+    if fresh and rec.live_typing and not rec.captured:
+        dictation_worker.submit(functools.partial(type_at_pause.type_live_words, rec, fresh))
 
 
 # What each detector _heard feeds is for, in its log line.
@@ -385,8 +466,43 @@ def _commit(rec, span):
         rec.stream_pending = False
 
 
-def _prefetch_refinement(rec):
-    """With the text so far committed, work out its refined version while the
+# How far into a pause Type at pause begins on the phrase before it.
+GUESS_PAUSE_S = 0.25
+
+
+def _guess_at_pause(rec, chunker):
+    """The speaker may have finished a phrase: hear and refine it now, once
+    per pause, while pause detector *chunker* waits to be sure, so its text
+    is ready as the pause ends. On the audio thread, under chunk_lock, so it
+    only copies the list of blocks and starts a thread. Only on a graphics
+    card, where hearing a phrase takes under a tenth of a second and leaves
+    the processor alone."""
+    if chunker.silence_time < GUESS_PAUSE_S:
+        rec.pause_guessed = False
+        return
+    if (rec.pause_guessed or not chunker.speech_time
+            or not (live.ai_corrections and live.ai_engine is not None)
+            or not engine.on_graphics_card()):
+        return
+    rec.pause_guessed = True
+    threading.Thread(target=_guess_refinement, args=(rec, list(rec.frames)), daemon=True,
+                     name="tt-pause-guess").start()
+
+
+def _guess_refinement(rec, frames):
+    """Offer the refiner the phrase in *frames*, as heard before its pause is
+    over. Used only if the phrase, heard again whole, is the same text."""
+    try:
+        audio = frames_f32(frames)
+        if rec.samplerate != engine.SAMPLE_RATE:
+            audio = resampling.resample(audio, rec.samplerate, engine.SAMPLE_RATE)
+        _prefetch_refinement(rec, engine.transcribe(audio, None))
+    except Exception as e:
+        logger.info(f"Phrase not refined ahead of its pause: {error_without_words(e)}")
+
+
+def _prefetch_refinement(rec, text=None):
+    """With the text so far committed (or *text*), work out its refined version while the
     speaker goes on talking (refiner_prefetch).
 
     This is what keeps the wait short for a dictation that uses the refiner:
@@ -397,7 +513,8 @@ def _prefetch_refinement(rec):
     from . import dictation_text, refiner_prefetch, refiner_preview
     if not (live.ai_corrections and live.ai_engine is not None):
         return
-    text = rec.streamer.committed.strip() if rec.streamer is not None else ""
+    if text is None:
+        text = rec.streamer.committed.strip() if rec.streamer is not None else ""
     if not text:
         return
     mode = live.refiner_mode
@@ -541,13 +658,16 @@ def start_recording(beeps_on: bool, notify_on: bool, input_device_idx,
                 set_command = getattr(indicator, "set_command", None)
                 if set_command is not None:
                     set_command()
-            if (generation is not None and live.rune_live_preview and not rec.edit_mode
+            if (generation is not None and live.rune_live_preview
+                    and not live.type_live_words and not rec.edit_mode
                     and not rec.command_mode
                     and not rec.message.dictation_check
-                    and engine.can_preview() and not focused_window.is_password()):
-                rec.preview_generation = generation
+                    and not focused_window.is_password()):
+                _start_preview(rec, generation)
         except Exception as e:
             logger.error(f"Failed to show recording indicator: {e}", exc_info=True)
+    if rec.live_stream is None and not rec.edit_mode and not rec.command_mode:
+        _start_live_stream(rec, None)
 
     # The double-tap is timed from here, the start beep heard: keys wait on
     # this thread, so a tap made during a slow start still counts (#21).
@@ -567,6 +687,10 @@ def cancel_recording(rec, beeps_on: bool, notify_on: bool, reason="Cancelled",
     rs.state.is_recording = False
     rec.message.cancelled = True
     stop_stream_safely(rec)
+    if rec.live_typing:
+        # After any of them still being typed.
+        dictation_worker.submit(functools.partial(type_at_pause.take_back_live_words,
+                                                  rec.message))
     resume_media_players()
     beeps.beep(beeps_on, *CANCEL_BEEP)
     logger.info(f"Recording cancelled: {reason}")

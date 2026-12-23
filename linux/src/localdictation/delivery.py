@@ -40,6 +40,14 @@ def typed_breaks_for(text: str, window_class) -> str:
     return joined
 
 
+MARKS = frozenset(" .,;:!?")
+
+
+def only_marks(text: str) -> bool:
+    """Whether *text* is a few punctuation marks and spaces, nothing else."""
+    return 0 < len(text) <= 3 and MARKS.issuperset(text)
+
+
 def determine_injection_method(injection_mode: str) -> tuple[str, str]:
     """
     Decide between typing and pasting for this dictation.
@@ -124,7 +132,10 @@ def inject_text(text: str, injection_mode: str, one_block: bool = False, into=No
         with keyboard_output.delivering(into):
             if into is not None:
                 focused_window.claim_into(into, before)
-            outcome = deliver_text(text, injection_mode, one_block, where=before)
+            if message is not None and message.live_typed:
+                outcome = _replace_live_words(text, injection_mode, message, before)
+            else:
+                outcome = deliver_text(text, injection_mode, one_block, where=before)
     except (virtual_keyboard.StoppedPartway, virtual_keyboard.GaveUp) as stop:
         typed_some = keyboard_output.this_thread.sends != sends_before
         outcome = _delivery_stopped(stop, typed_some=typed_some)
@@ -156,6 +167,63 @@ def inject_text(text: str, injection_mode: str, one_block: bool = False, into=No
             rs.state.last_message = message
         message.add(outcome, landed)
     return outcome
+
+
+# Up to this many characters are typed over the live words, not pasted: 0.2 s
+# at most, where a paste takes about 0.4 s on GNOME.
+TYPED_OVER_MOST = 40
+
+
+def _replace_live_words(text: str, injection_mode: str, message, where) -> str:
+    """deliver_text for *text* that takes the place of the words of *message*
+    typed as they were said (type_at_pause.type_live_words), with what the
+    phrase before is still owed ahead of it. They stay on screen until it is
+    ready to go in, and only what differs is erased: everything after the
+    first character that isn't the same."""
+    from .type_at_pause import take_back_live_words
+    if where.password:
+        return "password_field"
+    if (os.environ.get("FLATPAK_ID") or focused_window.changed(message.live_where, where)
+            or any(mark in text for mark in (LINE_BREAK, "\n", "\t"))):
+        # The portal's keyboard, another window, or text that goes in in parts.
+        take_back_live_words(message)
+        return deliver_text(text, injection_mode, where=where)
+    shown, owed = message.live_typed, message.live_owed
+    whole = owed + text
+    same = next((i for i, (a, b) in enumerate(zip(shown, whole, strict=False)) if a != b),
+                min(len(shown), len(whole)))
+    rest, to_erase = whole[same:], len(shown) - same
+    rs.state.last_inserted_window = where.wm_class
+    message.live_typed = message.live_owed = ""
+
+    erased = False
+
+    def erase():
+        nonlocal to_erase, erased
+        if to_erase and not keyboard_output.send_keys(
+                [(14, 1), (14, 0)] * to_erase, what=f"{to_erase} backspaces",
+                delay_ms=keyboard_output.key_delay(), raise_if_partial=True):
+            raise virtual_keyboard.GaveUp("failed")     # no keyboard: nothing went in
+        erased, to_erase = erased or to_erase > 0, 0
+
+    started = time.time()
+    mode, _why = determine_injection_method(injection_mode)
+    paste = mode == "paste" and len(rest) > TYPED_OVER_MOST and not pastes_broken(where.wm_class)
+    logger.info(f"Replacing words typed as you spoke: {same} characters kept, {to_erase} erased, "
+                f"{len(rest)} {'pasted' if paste else 'typed'}")
+    try:
+        with keyboard_output.only_into(message.live_where):
+            with keyboard_output.before_paste(erase):
+                done = paste and keyboard_output.paste_text(rest)
+            if not done:
+                erase()
+                done = not rest or keyboard_output.output_backend().type_text(rest)
+    except virtual_keyboard.GaveUp as stop:
+        if stop.reason == "cancelled" and not erased:
+            message.live_typed, message.live_owed = shown, owed     # Esc: taken back whole
+        raise
+    logger.info(f"Words replaced in {time.time() - started:.2f}s")
+    return _remember_delivered(text, done)
 
 
 def deliver_text(text: str, injection_mode: str, one_block: bool = False, *, where) -> str:
@@ -195,6 +263,11 @@ def deliver_text(text: str, injection_mode: str, one_block: bool = False, *, whe
     # Determine injection method (auto mode does smart detection)
     detection_start = time.time()
     actual_mode, reason = determine_injection_method(injection_mode)
+    if actual_mode == "paste" and injection_mode == "auto" and only_marks(text):
+        # The mark between two Type at pause phrases: a paste takes about
+        # 0.3 s on GNOME, two keys about 10 ms, and no app completes a
+        # period or a space.
+        actual_mode, reason = "type", "Auto: only marks and spaces, typed"
     detection_time = time.time() - detection_start
     if detection_time > 0.1:
         logger.warning(f"Injection method detection slow: {detection_time:.2f}s")

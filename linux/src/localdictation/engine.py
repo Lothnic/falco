@@ -170,6 +170,8 @@ def rest(minutes):
     if close is not None:
         close()
     del resting
+    from . import live_stream
+    live_stream.release()
     import gc
     gc.collect()
     logger.info(f"Power saving: no dictation for {minutes} minute{'s' if minutes != 1 else ''}; "
@@ -182,6 +184,12 @@ def is_parakeet() -> bool:
     from .parakeet_engine import ParakeetModel
     from .parakeet_gpu import ParakeetGpuModel
     return isinstance(model, (ParakeetModel, ParakeetGpuModel))
+
+
+def on_graphics_card() -> bool:
+    """Whether the speech model loaded is Parakeet on the graphics card."""
+    from .parakeet_gpu import ParakeetGpuModel
+    return isinstance(model, ParakeetGpuModel)
 
 
 def can_preview() -> bool:
