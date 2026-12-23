@@ -29,8 +29,9 @@ from .logger import setup_logger
 logger = setup_logger(__name__)
 
 # The 25 languages Parakeet TDT 0.6B v3 knows (ISO 639-1), from NVIDIA's model
-# card. It detects which one is spoken by itself and ignores TuxTalk's
-# language setting, so for any other language the user needs a Whisper model.
+# card. It detects which one is spoken by itself; TuxTalk's language setting
+# only decides which letters it may write (parakeet_script.py). For any other
+# language the user needs a Whisper model.
 PARAKEET_LANGUAGES = frozenset({
     "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
     "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
@@ -129,6 +130,27 @@ class ParakeetModel:
             quantization="int8",
             providers=["CPUExecutionProvider"],
         )
+        self.latin_only = False     # blocks Cyrillic and Greek (parakeet_script.py)
+        try:
+            self._block_scripts(self._model.asr)
+        except Exception as e:      # an onnx-asr unlike today's
+            logger.warning(f"Parakeet can still write Cyrillic and Greek letters: {e}")
+
+    def _block_scripts(self, asr):
+        """Have *asr*'s decoder, plain or steered by Your Words, never choose
+        a Cyrillic or Greek piece while latin_only is on."""
+        import numpy as np
+        from .parakeet_script import BLOCKED_SCORE, blocked_pieces
+        blocked, decode = np.array(blocked_pieces(asr._vocab), dtype=int), asr._decode
+
+        def latin_decode(*args):
+            scores, *rest = decode(*args)
+            if self.latin_only:
+                scores = scores.copy()
+                scores[blocked] = BLOCKED_SCORE
+            return (scores, *rest)
+
+        asr._decode = latin_decode
 
     def recognize(self, audio_f32) -> str:
         """Transcribe 16 kHz mono float32 audio and return the text."""

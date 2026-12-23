@@ -54,7 +54,7 @@ def transcribe(audio_f32, language: str | None) -> str | None:
     from .parakeet_gpu import ParakeetGpuModel
     from .whisper_vulkan import VulkanWhisperModel
     words_prompt = custom_words.prompt(live.words)
-    # Parakeet has no language setting, so the list changes nothing there.
+    # Parakeet has no language setting: the list only decides its letters (live.latin_only).
     language, limit_to = language_limit.language_and_limit(language, live.auto_languages)
     if isinstance(engine, VulkanWhisperModel):
         return _transcribe_vulkan(engine, audio_f32, language, limit_to, words_prompt, started)
@@ -93,6 +93,7 @@ def _transcribe_parakeet(engine, audio_f32, started):
     from .parakeet_engine import steer
     from .parakeet_gpu import ParakeetGpuModel
     steer(engine, live.words)
+    engine.latin_only = live.latin_only
     raw = engine.recognize(audio_f32)
     where = " on GPU" if isinstance(engine, ParakeetGpuModel) else ""
     logger.info(f"TIMING: Transcription completed in {time.time() - started:.2f}s "
@@ -205,6 +206,7 @@ def preview_transcript(audio_f32) -> str:
     if not isinstance(loaded, ParakeetModel) or silence.has_no_speech(audio_f32, SAMPLE_RATE):
         return ""
     steer(loaded, live.words)
+    loaded.latin_only = live.latin_only
     return hallucinations.strip(loaded.recognize(audio_f32))
 
 
@@ -404,7 +406,7 @@ def _build_parakeet_gpu_model(settings: Settings):
     and Parakeet as the model can predate those files, and shouldn't get a
     warning at every start. Choosing Vulkan again in Preferences sets it up.
     A real failure is reported."""
-    from . import parakeet_gpu, whisper_vulkan
+    from . import parakeet_gpu, parakeet_script, whisper_vulkan
     from .parakeet_engine import PARAKEET_MODEL
     if not whisper_vulkan.is_installed(PARAKEET_MODEL):
         logger.info("Parakeet's graphics files aren't downloaded; Parakeet runs on the processor")
@@ -415,7 +417,8 @@ def _build_parakeet_gpu_model(settings: Settings):
         if device_index is None:
             reason = "no graphics chip was found"
         else:
-            model = parakeet_gpu.ParakeetGpuModel(device_index)
+            model = parakeet_gpu.ParakeetGpuModel(
+                device_index, latin_only=parakeet_script.latin_only(settings))
     except Exception as e:          # any failure here falls back to the processor
         logger.warning(f"Parakeet's graphics helper failed to start: {e}")
         reason = "the graphics helper failed to start"

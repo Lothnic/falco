@@ -47,11 +47,17 @@ class ParakeetGpuModel:
     Offers recognize(), like the processor's ParakeetModel, so the dictation
     code treats the two the same."""
 
-    def __init__(self, device_index, threads=None, command=None):
+    def __init__(self, device_index, threads=None, command=None, latin_only=False):
         """Start the graphics card's Parakeet helper on *device_index* with
         *threads* processor threads, or *command* instead (the tests'
-        stand-in). Raises when the helper doesn't come up."""
+        stand-in). Raises when the helper doesn't come up.
+
+        *latin_only* blocks Cyrillic and Greek (parakeet_script.py). It can be
+        set later: the helper starts again for the next recording, since the
+        block is in the model it loads."""
         self.device_index = device_index
+        self.latin_only = latin_only
+        self._started_latin = latin_only    # what the running helper was asked for
         self._threads = threads or max(1, (os.cpu_count() or 2) // 2)
         self._command = command
         self._proc = None
@@ -76,6 +82,8 @@ class ParakeetGpuModel:
         logger.info(f"Parakeet on the graphics card from {os.path.basename(model)}")
         command = [sys.executable, "-m", "localdictation.parakeet_gpu_worker", wv.engine_dir(),
                    model, str(self.device_index), str(self._threads)]
+        if self.latin_only:
+            command.append("latin")
         return engine_process.parent_death_command(command)[0]     # its own environment
 
     def _start(self):
@@ -83,6 +91,7 @@ class ParakeetGpuModel:
         RuntimeError with the helper's reason when it doesn't, with the
         helper stopped."""
         self._stop()
+        self._started_latin = self.latin_only
         self._proc = self._launcher.popen(self._command or self._helper_command(),
                                           stdin=subprocess.PIPE,
                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -108,6 +117,9 @@ class ParakeetGpuModel:
             raise RuntimeError(reply.get("error") or "the helper did not start")
         self._sent_words = ()
         self._output = None
+        if reply.get("not_latin"):
+            logger.warning("Parakeet can still write Cyrillic and Greek letters: "
+                           f"{reply['not_latin']}")
         logger.info("Parakeet graphics helper ready")
 
     def _engine_messages(self):
@@ -180,6 +192,9 @@ class ParakeetGpuModel:
         if self._proc is None or self._proc.poll() is not None:
             logger.warning("Parakeet graphics helper had stopped; starting it again")
             self._start()
+        elif self._started_latin != self.latin_only:
+            logger.info("The dictation language changed; starting Parakeet again")
+            self._start()
         self._send_words()
         timeout = REPLY_TIMEOUT + REPLY_PER_AUDIO_S * len(audio) / SAMPLE_RATE
         self._write(encode_request(audio), timeout)
@@ -197,6 +212,7 @@ class ParakeetGpuModel:
             audio = np.pad(audio, (0, MIN_SAMPLES - len(audio)))
         with self._lock:
             if self._cpu is not None:
+                self._cpu.latin_only = self.latin_only
                 return self._cpu.recognize(audio)
             for attempt in (1, 2):
                 try:
@@ -213,6 +229,7 @@ class ParakeetGpuModel:
                                    f"version isn't available ({e})") from e
             logger.warning("Parakeet moved to the processor for the rest of this session")
             steer(self._cpu, self._words)
+            self._cpu.latin_only = self.latin_only
             return self._cpu.recognize(audio)
 
     def set_words(self, words) -> None:

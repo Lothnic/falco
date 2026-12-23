@@ -82,6 +82,8 @@ press_enter_after = False      # after send_countdown's wait
 
 # The languages auto-detect may pick from, () for any (language_limit.py).
 auto_languages = ()
+# Parakeet may write no Cyrillic or Greek (parakeet_script.py).
+latin_only = False
 
 # The local AI engine (ai_cleanup.py), and which of the two features using it
 # are on. The engine runs while either is; each checks its own flag first.
@@ -121,7 +123,7 @@ def apply(cfg):
     global remove_fillers, ai_engine, auto_stop_seconds, ai_corrections, voice_editing
     global swiss_spelling, numbers_mode, numbers_language, voice_navigation, adapt_to_app
     global open_apps
-    global auto_languages, press_enter_after
+    global auto_languages, latin_only, press_enter_after
     global chunk_pause_seconds, chunk_cfg, chunk_context_marks
     global log_transcripts, usage_stats, restore_clipboard, pause_media, duck_audio
     global resume_media
@@ -168,6 +170,8 @@ def apply(cfg):
     send_countdown.configure(cfg)
     from . import language_limit
     auto_languages = language_limit.parse(cfg.auto_languages)
+    from . import parakeet_script
+    latin_only = parakeet_script.latin_only(cfg)
     if cfg.numbers_as_digits:
         numbers_mode = "small_as_words" if cfg.numbers_small_as_words else "all"
     else:

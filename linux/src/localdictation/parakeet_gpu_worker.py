@@ -3,7 +3,7 @@ The helper process that runs Parakeet on the graphics chip.
 
 Started by parakeet_gpu.py as
 
-    python -m localdictation.parakeet_gpu_worker <engine dir> <model> <device> <threads>
+    python -m localdictation.parakeet_gpu_worker <engine dir> <model> <device> <threads> [latin]
 
 It loads whisper.cpp's libparakeet (part of the Vulkan engine since
 whisper.cpp 1.9.4's second build) through ctypes, keeps the model on the
@@ -21,7 +21,8 @@ Protocol, over stdin and stdout:
   helper -> service: {"words": number of spellings}, or {"words": null} when
                      the engine predates TuxTalk's word-boost patch
 Once the model is loaded and warmed up the helper sends {"ready": true}, or
-{"error": ...} if it couldn't load.
+{"error": ...} if it couldn't load. With "latin", Cyrillic and Greek are
+blocked (parakeet_script.py); "not_latin" in the reply says why they aren't.
 """
 import ctypes as C
 import json
@@ -114,11 +115,14 @@ class _FullParams(C.Structure):
 
 class Engine:
     """The loaded model: transcribe(raw float32 bytes) -> text, and
-    set_words(words) -> number of spellings, or None without the patch."""
+    set_words(words) -> number of spellings, or None without the patch.
+    *not_latin* is why Cyrillic and Greek couldn't be blocked, if they
+    were to be."""
 
-    def __init__(self, transcribe, set_words):
+    def __init__(self, transcribe, set_words, not_latin=None):
         self.transcribe = transcribe
         self.set_words = set_words
+        self.not_latin = not_latin
 
 
 def _word_booster(lib, ctx, words):
@@ -133,8 +137,23 @@ def _word_booster(lib, ctx, words):
     return WordBooster(vocab, words, n_vocab)    # the blank comes right after the pieces
 
 
-def load_engine(engine_dir, model, device, threads):
-    """Load *model* onto graphics chip *device*; returns an Engine."""
+def _load_latin(lib, model, params):
+    """(context, None) for *model* with Cyrillic and Greek blocked, or (None,
+    why not)."""
+    from .parakeet_script import load_blocked
+    try:
+        init = lib.parakeet_init_from_buffer_with_params
+        init.restype = C.c_void_p
+        init.argtypes = [C.c_void_p, C.c_size_t, _ContextParams]
+        ctx = load_blocked(model, lambda address, size: init(address, size, params))
+    except Exception as e:      # an engine or a model file unlike today's
+        return None, f"{type(e).__name__}: {e}"
+    return ctx, None if ctx else "the engine could not load it from memory"
+
+
+def load_engine(engine_dir, model, device, threads, latin_only=False):
+    """Load *model* onto graphics chip *device*; returns an Engine. With
+    *latin_only*, Cyrillic and Greek are blocked if they can be."""
     # ggml's libraries first, shared, so libparakeet and the backends find them.
     # Opening libggml.so again only returns a handle to the loaded copy.
     for name in ("libggml-base.so", "libggml.so"):
@@ -156,7 +175,10 @@ def load_engine(engine_dir, model, device, threads):
     lib.parakeet_full_get_segment_text.restype = C.c_char_p
     lib.parakeet_full_get_segment_text.argtypes = [C.c_void_p, C.c_int]
 
-    ctx = lib.parakeet_init_from_file_with_params(model.encode(), _ContextParams(True, device))
+    context_params = _ContextParams(True, device)
+    ctx, not_latin = _load_latin(lib, model, context_params) if latin_only else (None, None)
+    if not ctx:
+        ctx = lib.parakeet_init_from_file_with_params(model.encode(), context_params)
     if not ctx:
         raise RuntimeError(f"the engine could not load {os.path.basename(model)}")
     params = lib.parakeet_full_default_params(0)        # PARAKEET_SAMPLING_GREEDY
@@ -195,7 +217,7 @@ def load_engine(engine_dir, model, device, threads):
             raise EngineFailed("the engine refused the word tables")
         return n
 
-    return Engine(transcribe, set_words)
+    return Engine(transcribe, set_words, not_latin)
 
 
 def main(argv):
@@ -207,7 +229,7 @@ def main(argv):
     os.dup2(2, 1)
     inp = sys.stdin.buffer
     try:
-        engine = load_engine(engine_dir, model, device, threads)
+        engine = load_engine(engine_dir, model, device, threads, latin_only="latin" in argv[4:])
         transcribe = engine.transcribe
         # The engine sets up its graphics shaders lazily, for each size range
         # of work the first time it meets one: 8 s for the first 1 s clip and
@@ -219,7 +241,7 @@ def main(argv):
     except Exception as e:
         write_reply(out, {"error": str(e)})
         return 1
-    write_reply(out, {"ready": True})
+    write_reply(out, {"ready": True} | ({"not_latin": engine.not_latin} if engine.not_latin else {}))
     while (raw := read_request(inp)) is not None:
         try:
             if isinstance(raw, list):

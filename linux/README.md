@@ -323,6 +323,13 @@ Hindi dictation also needs a **Whisper** speech model — Parakeet does not supp
 Hindi. Set the language to Hindi in **Settings → Speech**. The refiner keeps
 the transcript's language and script and never translates it.
 
+Parakeet knows Russian, Ukrainian, Bulgarian and Greek, and can mistake a Hindi
+word for one of theirs. Falco stops it writing those letters in dictation when
+your language uses others. With automatic language detection, that goes by the
+language chosen at setup, and nothing is blocked if your desktop's language or
+your **Limit automatic detection** list includes one written in them. The Hindi
+is still misheard, so use Whisper for it. File transcription is not affected.
+
 ## The command line
 
 `falco` is more than the launcher. `falco transcribe` turns a file into text
