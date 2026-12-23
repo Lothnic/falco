@@ -8,6 +8,9 @@ word as you say it. Speech recognition
 runs on your machine, with optional local transcript cleanup; models are
 downloaded once.
 
+**Falco is in active development and not yet stable.** Expect rough edges and
+changes between versions. Version 1.0 will be the first stable release.
+
 It is an experimental community app built on
 [TuxTalk](https://github.com/ronb1964/TuxTalk), in a fork of the
 [Phonon](https://github.com/Infatoshi/phonon) repository. It uses Phonon's
@@ -78,6 +81,14 @@ Your settings, words and models are kept. **Appearance** in Settings is now call
 **Overlay**, and **Recent** is now **Dictations**.
 
 [0.3.0 release notes](docs/releases/v0.3.0.md)
+
+## Falco 2.7.1 — No stray Russian letters
+
+Hindi words, and sometimes unclear English ones, could be typed in Russian
+letters. Falco now stops the speech model from choosing Russian or Greek letters
+unless you use a language written in them.
+
+[2.7.1 release notes](docs/releases/v2.7.1.md)
 
 ## Falco 2.7.0 — Live typing
 
