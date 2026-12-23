@@ -39,15 +39,15 @@ const stages = [
   {
     label: "04 / Insert",
     title: "Text at the cursor.",
-    body: "Falco types into the focused app on Wayland or X11. No window switching, no copy-paste dance.",
+    body: "Falco types into the focused app on Wayland or X11; in English, word by word as you speak. No window switching, no copy-paste dance.",
   },
 ];
 
 const capabilities = [
   {
     title: "Dictate anywhere",
-    body: "Hold a configurable key to talk, or use a toggle key. The words land in whichever app has focus.",
-    meta: "Wayland · X11",
+    body: "Hold a configurable key to talk, or use a toggle key. In English, words land in the focused app as you say them, and each phrase is tidied when you pause.",
+    meta: "Live typing new in 2.7",
   },
   {
     title: "On-device recognition",
@@ -67,7 +67,7 @@ const capabilities = [
   {
     title: "Command Mode",
     body: "Select text and say how to change it, or say what to write with nothing selected. The local AI rewrites the selection or drafts at the cursor.",
-    meta: "New in 2.6 · Wayland",
+    meta: "Wayland",
   },
   {
     title: "Rune dashboard",
@@ -93,7 +93,7 @@ const processRows = [
   {
     index: "02",
     title: "Speak",
-    body: "Talk naturally. Audio is captured and transcribed on your machine.",
+    body: "Talk naturally. Audio is transcribed on your machine. In English, words appear as you say them.",
     bar: "Audio captured locally",
     start: "12%",
     width: "48%",
@@ -121,6 +121,7 @@ const specs = [
   ["Runtime", "Python 3.10–3.14 · GTK 3"],
   ["Rune UI", "Included on Linux x86_64 · glibc 2.39+"],
   ["Speech model", "About 670 MB for Parakeet Ultra v3"],
+  ["Live typing", "194 MB extra, English only"],
   ["Optional refiner", "About 1 GB extra, including its engine"],
   ["Optional acceleration", "215 MB extra for the Phonon drafter"],
   ["Account", "None"],
@@ -331,7 +332,7 @@ function InsertArt() {
 }
 
 function OverlayArt() {
-  return <Image src="/images/rune-2.6.2.png" alt="Falco settings in the unified dark Rune window, showing the refiner controls" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
+  return <Image src="/images/rune-2.7.0.png" alt="Falco settings in the unified dark Rune window, showing the option to type words as you speak" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
 }
 
 function NetworkArt() {

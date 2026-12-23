@@ -38,6 +38,18 @@ packages are still downloaded into the user's normal caches on first launch.
   `android/.../Models.kt`; the encoder's weights are `encoder.int8.onnx.data`
   (609,820,416 bytes).
 
+## Parakeet Realtime EOU 120M, int8 ONNX (Falco on Linux, live typing)
+
+- Source: <https://huggingface.co/imbcmdth/parakeet-realtime-eou-120m-onnx>,
+  revision `974110555ac70906cbb1fe9f758cecde790d8645`
+- Upstream model: NVIDIA Parakeet Realtime EOU 120M v1,
+  <https://huggingface.co/nvidia/parakeet_realtime_eou_120m-v1>
+- License: NVIDIA Open Model License. Falco downloads the model unchanged from
+  the source repository, with its LICENSE and NOTICE beside it.
+- Primary weight: `parakeet_realtime_eou_120m.int8.onnx`
+- Size: 194,020,988 bytes
+- SHA-256: `7dbdf3e4f539a78819c71d1fc8c0aaf0be8d34417661a16e643cd47e17c319fd`
+
 ## Phonon refiner 1.7B
 
 - Source: <https://huggingface.co/Infatoshi/phonon-refiner-1.7b>

@@ -1,9 +1,10 @@
 # Falco
 
-[**2.6.2 — Spoken corrections**](https://github.com/Lothnic/falco/releases/tag/v2.6.2)
+[**2.7.0 — Live typing**](https://github.com/Lothnic/falco/releases/tag/v2.7.0)
 
 Falco is a local voice dictation app for Linux. Hold a dictation key, speak,
-and the text is typed into the application you are using. Speech recognition
+and the text is typed into the application you are using; in English, word by
+word as you say it. Speech recognition
 runs on your machine, with optional local transcript cleanup; models are
 downloaded once.
 
@@ -21,6 +22,9 @@ official Phonon or TuxTalk release.
 
 - **Dictate anywhere.** Hold a configurable key to talk, or use a toggle key.
   Falco types into the focused app on Wayland and X11.
+- **Words as you speak.** In English, each word is typed as you say it, and each
+  phrase is replaced by its final text when you pause. On by default; turn it
+  off in Settings → Audio.
 - **On-device speech recognition.** Parakeet Ultra v3 is the default and runs
   on the CPU or through Vulkan. Whisper models cover more languages and can
   use CUDA.
@@ -37,8 +41,8 @@ official Phonon or TuxTalk release.
   cursor; existing voice commands keep working.
 - **Rune dashboard and overlay.** Settings, pronunciations, snippets, usage, updates and backups
   share one dark slate-and-mint window, plus a sound-responsive recording overlay. Search the current
-  session's dictations in Recent. An optional live transcript shows the
-  latest words while you speak with Parakeet on the CPU. The GTK tray and
+  session's dictations in Recent. When words aren't being typed as you speak, an
+  optional live transcript can show them above the overlay. The GTK tray and
   recording indicator remain the fallback.
 - **Private by design.** Audio and transcripts stay on the machine. No account
   is required, and dictation needs no network once the models are downloaded.
@@ -52,6 +56,25 @@ official Phonon or TuxTalk release.
   subtitles, with no window and no running app, so it works in a script or
   over SSH. `falco --toggle` and `falco --start`/`--stop` drive the running
   app.
+
+## Falco 2.7.0 — Live typing
+
+In English, words appear in the focused app as you say them. When you pause,
+the phrase is replaced by its full transcription, cleaned up if the refiner is
+on. The words stay on screen until then, and only what differs is changed.
+
+This is on by default, including after an upgrade, so text reaches the app
+before you release the key. It downloads a **194 MB** speech model once, at your
+first dictation, and dictation works as before until that finishes. Turn it off with
+**Settings → Audio → Type words as you speak**. It runs only when
+your dictation language is English and text insertion is not set to paste.
+
+The recording overlay has a new look, and no longer repeats your words above it
+while they are being typed into the app.
+
+![Falco's live typing setting](docs/images/rune-2.7.0.png)
+
+[2.7.0 release notes](docs/releases/v2.7.0.md)
 
 ## Falco 2.6.2 — Spoken corrections
 
@@ -121,7 +144,7 @@ refinement** to download its matching DFlash2 drafter (215 MB).
 Speed depends on the hardware; ordinary decoding remains available and is
 used automatically if acceleration fails to start.
 
-Enable **Show a live transcript in Rune** under **Settings → Appearance** to see cleanup arrive while finishing. Also enable **Start typing
+With live typing off, enable **Show live transcript** under **Settings → Appearance** to see cleanup arrive while finishing. Also enable **Start typing
 sooner** for refinement during speech pauses with CPU Parakeet. Preview text
 can change as you continue speaking; only completed, checked text is typed
 into the focused app.
@@ -140,7 +163,7 @@ same pinned Phonon target and llama.cpp b12210. Four synthetic English
 prompts, two measured runs each after warm-up; outputs matched. Streamed
 text first arrived in approximately **47–51 ms**, before overlay rendering.
 
-Falco 2.6.2 updates the cleanup prompt; these historical timings have not been
+Falco 2.6.2 updated the cleanup prompt; these historical timings have not been
 rerun with the new prompt. These are **refiner-only** timings, excluding speech recognition, model loading,
 UI rendering and text insertion. CPU-only and very long outputs have not yet
 been measured. [Results, raw data and reproduction instructions](docs/benchmarks/README.md).
@@ -152,7 +175,8 @@ microphone → Parakeet Ultra or Whisper → cleanup rules → optional refiner 
 ```
 
 On first run, Falco downloads the default speech model (about **670 MB**)
-and offers a test dictation. To add cleanup, open
+and offers a test dictation. In English, a 194 MB model for live typing
+downloads at your first dictation. To add cleanup, open
 **Settings → Refiner** and enable **Refine dictation**; the app offers a one-time download of about 1 GB for the refiner and
 its llama.cpp engine.
 
@@ -169,7 +193,8 @@ for the current login; they are not saved as a permanent history.
 - Prebuilt Rune UI: Linux x86_64 with glibc 2.39+ (built on Ubuntu 24.04).
   Rust 1.99.1 or newer is needed only for source builds. Other systems can
   build Rune locally or use the GTK compatibility interface.
-- About 670 MB to download the default speech model. The optional refiner
+- About 670 MB to download the default speech model, and 194 MB for live
+  typing in English. The optional refiner
   and its engine add about 1 GB.
 
 Falco needs access to keyboard events and virtual input to read the dictation

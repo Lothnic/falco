@@ -1,17 +1,29 @@
 # Falco
 
-Current release: **2.6.2 — Spoken corrections**.
+Current release: **2.7.0 — Live typing**.
 
 An experimental community Linux dictation app built on [TuxTalk](https://github.com/ronb1964/TuxTalk), using the separately distributed [Phonon refiner](https://huggingface.co/Infatoshi/phonon-refiner-1.7b) for local transcript cleanup. This is not an official Phonon or TuxTalk release. Its tray and service are adapted from TuxTalk, with a Rune dashboard and recording overlay.
 
 [Website](https://falco.lothnic.dev) · [Main README](../README.md)
 
-The default speech model is Parakeet Ultra v3 (about **670 MB**). The optional Phonon refiner and its engine add about **1 GB** when enabled. The refiner is English-only. Falco uses the unrefined transcript until the refiner is ready. Processing is local after downloading.
+The default speech model is Parakeet Ultra v3 (about **670 MB**). Live typing in English adds a **194 MB** model. The optional Phonon refiner and its engine add about **1 GB** when enabled. The refiner is English-only. Falco uses the unrefined transcript until the refiner is ready. Processing is local after downloading.
 
 With the refiner active, **Settings → Refiner → Writing style**
 offers Minimal, Casual, Formal, AI prompt, and Match the focused app. App
 matching uses the desktop's application ID and defaults to Minimal when
 Falco can't identify the app.
+
+## Falco 2.7.0 — Live typing
+
+In English, each word is typed into the focused app as you say it, and each
+phrase is replaced by its final text when you pause. On by default, including
+after an upgrade; turn it off with **Settings → Audio → Type words as you
+speak**. [How it works](#experimental-rune-recording-overlay)
+
+The recording overlay is redesigned, login starts dictation without opening the
+window, and the installer keeps only the new release and the previous one.
+
+[2.7.0 release notes](../docs/releases/v2.7.0.md)
 
 ## Falco 2.6.2 — Spoken corrections
 
@@ -84,7 +96,7 @@ their usual decoding. Speed varies with the device and transcript length.
 Turn it off if slower. A startup or warm-up failure retries with ordinary
 decoding automatically.
 
-**Show a live transcript in Rune** now also shows the refiner's provisional
+With live typing off, **Show live transcript** also shows the refiner's provisional
 output during **Finishing…**. With **Start typing sooner** and CPU Parakeet,
 refinement streams during speech pauses too. These previews can change as
 more speech arrives. The focused app receives completed text after the usual
@@ -92,7 +104,7 @@ checks; a broken or truncated stream is never typed as a completed rewrite.
 Previewing does not require the drafter.
 
 Both weights stay pinned to the same Phonon revision and are checked against
-their SHA256. No model download is made in the background when upgrading.
+their SHA256. Upgrading does not download either of them in the background.
 
 In the initial Linux/Vulkan benchmark on an RTX 4060 Laptop GPU (8 GB), the
 drafter reduced total refiner-request time by **32% (1.47× faster)** across
@@ -196,9 +208,23 @@ With the Rune bundle installed, the Rune recording sidecar shows a sound-respons
 state while a dictation is processed. If the sidecar cannot start or cannot
 show an overlay, the existing GTK recording indicator remains available.
 
-To show provisional words while recording, enable **Show a live transcript
-transcript** under **Settings → Appearance**. This setting is off by
-default. It uses Parakeet on the CPU and works alongside Type at pause as
+In English, **Type words as you speak** (**Settings → Audio**) types each word
+into the focused app as you say it, and replaces the phrase with its cleaned-up
+text when you pause. It is on by default and downloads a 194 MB speech model
+the first time you dictate; until that is ready, dictation works without live
+words. Turn it off if an app's autocomplete gets in the
+way. It does nothing when the insertion method is set to paste.
+With automatic language detection, Falco goes by the language chosen at setup,
+or your desktop's. Speech in another language then shows wrong words until you
+pause, so turn this off if you mix languages.
+
+Your words stay on screen until the cleaned-up text is ready, and only the part
+that differs is replaced. With Parakeet on a graphics card, cleanup starts a
+quarter of a second into a pause, before the phrase ends.
+
+With that off, or in another language, the overlay can show provisional words
+while recording instead: enable **Show live transcript** under **Settings →
+Appearance**. This setting is off by default. It uses Parakeet on the CPU and works alongside Type at pause as
 well as with dictations inserted at release. The overlay keeps a short draft
 in memory for the current recording. Falco runs the usual full transcription
 and optional refinement at release.
