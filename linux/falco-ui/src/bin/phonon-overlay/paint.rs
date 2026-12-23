@@ -3,9 +3,9 @@ use crate::surface::{FOOT, HEIGHT, WIDTH, pixels};
 use crate::text::{Line, Text, Weight};
 use crate::{BARS, Hud, Motion};
 
-/// 0xRRGGBB. The same yellow and ink as the dashboard's theme.
-const YELLOW: u32 = 0xFFC800;
-const YELLOW_EDGE: u32 = 0xB88F00;
+/// 0xRRGGBB. The same blue and ink as the dashboard's theme.
+const ACCENT: u32 = 0x83B2FF;
+const ACCENT_EDGE: u32 = 0x5E80B8;
 const INK: u32 = 0x15171A;
 const INK_EDGE: u32 = 0x3A3D42;
 const WHITE: u32 = 0xFFFFFF;
@@ -135,11 +135,11 @@ pub fn draw(hud: &Hud, motion: Motion, scale: f32, text: &mut Text) -> Canvas {
     let mut canvas = Canvas::new(scale, entrance);
     let foot = HEIGHT - FOOT + 8. * (1. - entrance);
 
-    // Yellow only while the microphone is live.
+    // Blue only while the microphone is live.
     let (fill, edge, ink) = if hud.processing {
         (INK, INK_EDGE, WHITE)
     } else {
-        (YELLOW, YELLOW_EDGE, INK)
+        (ACCENT, ACCENT_EDGE, INK)
     };
     let mut label = hud
         .instruction
@@ -207,11 +207,11 @@ mod tests {
     const FILL: (f32, f32) = (150., HEIGHT - FOOT - 20.);
 
     #[test]
-    fn yellow_means_the_microphone_is_on() {
+    fn blue_means_the_microphone_is_on() {
         for scale in [1., 1.25, 2.] {
             let mut hud = Hud::default();
             let canvas = show(&hud, Motion::default(), scale);
-            assert_eq!(at(&canvas, FILL.0, FILL.1), 0xFF000000 | YELLOW);
+            assert_eq!(at(&canvas, FILL.0, FILL.1), 0xFF000000 | ACCENT);
             assert_eq!(at(&canvas, 2., 2.), 0, "clear around it");
             hud.processing = true;
             let canvas = show(&hud, Motion::default(), scale);

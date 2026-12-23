@@ -1,5 +1,5 @@
 //! The few controls Falco draws itself, on top of the component library's.
-use crate::theme::{Tokens, on_yellow, yellow};
+use crate::theme::{Tokens, accent, on_accent};
 use gpui::{
     AnyElement, BoxShadow, Div, ElementId, FontWeight, Pixels, Rgba, Role, SharedString, Stateful,
     div, point, prelude::*, px, relative,
@@ -108,7 +108,7 @@ pub fn empty(title: impl Into<SharedString>, detail: impl Into<SharedString>, t:
 /// The keyboard key you hold to talk, drawn as the key itself.
 pub fn keycap(label: &str, held: f32, size: Pixels) -> Div {
     let depth = px(7. - 5. * held);
-    let face = mix(yellow(), on_yellow(), held);
+    let face = mix(accent(), on_accent(), held);
     let letters = label.chars().count();
     let text = match letters {
         0..=3 => 46.,
@@ -130,7 +130,7 @@ pub fn keycap(label: &str, held: f32, size: Pixels) -> Div {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_color(mix(on_yellow(), yellow(), held))
+                    .text_color(mix(on_accent(), accent(), held))
                     .text_size(px(text))
                     .font_weight(BOLD)
                     .child(label.to_owned()),

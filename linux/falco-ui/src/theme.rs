@@ -1,14 +1,17 @@
 //! Falco's colors and type, and how the component library takes them on.
 //!
-//! Black and white, like a peregrine. Yellow means one thing: the key you
+//! Black and white, like a peregrine. Blue means one thing: the key you
 //! hold and a live microphone.
 use gpui::{App, Hsla, Rgba, Window, px, rgb, rgba};
 use gpui_component::{ActiveTheme, Theme, ThemeMode};
 use std::borrow::Cow;
 
 pub const FONT: &str = "Atkinson Hyperlegible Next";
-pub const YELLOW: u32 = 0xFFC800;
-pub const ON_YELLOW: u32 = 0x15171A;
+/// The blue of Falco's website, for the key you hold and a live microphone.
+pub const ACCENT: u32 = 0x83B2FF;
+pub const ON_ACCENT: u32 = 0x15171A;
+pub const ON_ACCENT_MUTED: u32 = 0x263A5E;
+pub const ACCENT_LINE: u32 = 0x6A9CEB;
 
 pub struct Tokens {
     pub ground: Rgba,
@@ -67,12 +70,12 @@ pub fn tokens(cx: &App) -> &'static Tokens {
     if cx.theme().is_dark() { &DARK } else { &LIGHT }
 }
 
-pub fn yellow() -> Rgba {
-    rgb(YELLOW)
+pub fn accent() -> Rgba {
+    rgb(ACCENT)
 }
 
-pub fn on_yellow() -> Rgba {
-    rgb(ON_YELLOW)
+pub fn on_accent() -> Rgba {
+    rgb(ON_ACCENT)
 }
 
 pub fn load_fonts(cx: &App) {

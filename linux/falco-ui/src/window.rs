@@ -1,7 +1,7 @@
 //! The dashboard window: the voice panel, the four pages and what floats over them.
 use crate::model::{Choice, Kind, Snippet, Status, Word, plural};
 use crate::store::{Confirm, Editor, Page, Store};
-use crate::theme::{self, Tokens, on_yellow, tokens, yellow};
+use crate::theme::{self, Tokens, accent, on_accent, tokens};
 use crate::ui::{BOLD, SEMIBOLD, keycap, mark, mix, pressable};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Decorations, Div, Entity, FocusHandle, Hsla,
@@ -665,10 +665,10 @@ impl Dashboard {
             window,
             cx,
         );
-        let ink = mix(t.ink, on_yellow(), held);
-        let muted = mix(t.muted, gpui::rgb(0x4A3B00), held);
-        let line = mix(t.line, gpui::rgb(0xE5B400), held);
-        let ground = mix(t.panel, yellow(), held);
+        let ink = mix(t.ink, on_accent(), held);
+        let muted = mix(t.muted, gpui::rgb(theme::ON_ACCENT_MUTED), held);
+        let line = mix(t.line, gpui::rgb(theme::ACCENT_LINE), held);
+        let ground = mix(t.panel, accent(), held);
 
         div()
             .id("voice")

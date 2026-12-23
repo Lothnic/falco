@@ -5,10 +5,10 @@ How the Linux window and recording overlay look, and why. The code is
 
 ## Idea
 
-A falcon is black and white, with a barred chest and a yellow eye. The interface is
-black and white, the mark is that barring, and yellow is kept for one thing.
+A falcon is black and white, with a barred chest. The interface is black and white,
+the mark is that barring, and one color, the website's blue, is kept for one thing.
 
-**Yellow means the key you hold, or a live microphone.** Never use it for selection,
+**Blue means the key you hold, or a live microphone.** Never use it for selection,
 warnings, links, charts or decoration.
 
 ## Color
@@ -25,7 +25,7 @@ warnings, links, charts or decoration.
 | `danger` | `#B3261E` | `#FF8A80` | Errors and deleting |
 | `bar` | `#15171A` | `#2E3135` | The bar floating over the page |
 
-Yellow is `#FFC800` with `#15171A` on it, in both themes. The window is dark
+Blue is `#83B2FF` with `#15171A` on it, in both themes. The window is dark
 unless Settings → General → Theme says light, or the same as the desktop.
 
 ## Type
@@ -53,7 +53,7 @@ Nothing is smaller than 13.
 
 ## Recording overlay
 
-A capsule at the bottom of the primary display. Thirteen black bars on yellow while
+A capsule at the bottom of the primary display. Thirteen black bars on blue while
 the microphone is on; dots moving on near-black while Falco finishes. Command Mode
 adds the word "Command". A draft appears above it only when words are not being typed
 into the app. It never takes focus, and clicks pass through it. When the desktop turns

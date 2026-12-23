@@ -332,7 +332,7 @@ function InsertArt() {
 }
 
 function OverlayArt() {
-  return <Image src="/images/dashboard-0.3.0.png" alt="Falco's window: a yellow F8 key marked Hold and speak on the left, and recent dictations on the right" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
+  return <Image src="/images/dashboard-0.3.0.png" alt="Falco's window: a blue F8 key marked Hold and speak on the left, and recent dictations on the right" width={2200} height={1560} style={{ width: "100%", height: "auto" }} />;
 }
 
 function NetworkArt() {

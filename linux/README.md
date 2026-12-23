@@ -215,7 +215,7 @@ This is an early source package. Its transcription and cleanup components have b
 
 ## Recording overlay and live typing
 
-While the microphone is on, a small yellow meter at the bottom of the primary
+While the microphone is on, a small blue meter at the bottom of the primary
 display follows your voice. It turns black, with moving dots, while a dictation is
 processed, and carries the word **Command** in Command Mode. It never takes focus,
 and clicks pass through it. If it cannot start or cannot be shown, the GTK

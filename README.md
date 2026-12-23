@@ -70,7 +70,7 @@ development.
 Your dictation key and what Falco is doing stay in view on the left. **Dictations**
 opens on the last thing you said, ready to copy or correct. **Words**, **Commands**
 and **Settings** sit beside it, with one search box for the page you are on. The
-overlay turns yellow while the microphone is on and black while Falco finishes.
+overlay turns blue while the microphone is on and black while Falco finishes.
 
 ![Falco's window showing recent dictations](docs/images/dashboard-0.3.0.png)
 
