@@ -10,7 +10,14 @@ def test_a_newer_release_is_detected():
     assert self_update.is_newer("2.0.1", "2.0.0")
     assert self_update.is_newer("10.0", "9.9")
     assert not self_update.is_newer("2.0.0", "2.0.0")
-    assert not self_update.is_newer("1.9.9", "2.0.0")
+    assert not self_update.is_newer("0.2.8", "0.2.9")
+
+
+def test_the_numbers_went_back_to_0_x_after_2_7():
+    order = ["2.0.0", "2.6.2", "2.7.0", "2.7.1", "0.2.8", "0.2.10", "0.3.0", "1.0.0", "2.8.0"]
+    for older, newer in zip(order, order[1:], strict=False):
+        assert self_update.is_newer(newer, older)
+        assert not self_update.is_newer(older, newer)
 
 
 def test_check_reports_the_latest_release(monkeypatch):
