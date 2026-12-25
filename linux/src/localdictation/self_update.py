@@ -25,7 +25,6 @@ from .logger import setup_logger
 logger = setup_logger(__name__)
 
 REPO = "Lothnic/falco"
-RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 ARCHIVE_URL = f"https://github.com/{REPO}/archive/refs/tags/{{tag}}.tar.gz"
 VERSION_RE = re.compile(r"^\d+(\.\d+)*$")
 
@@ -79,16 +78,14 @@ def current_version() -> str:
 
 def latest_release(timeout: int = 15) -> dict:
     """The newest published release, from GitHub's releases API."""
+    from .update_checker import GITHUB_API_URL, newest_release
     request = urllib.request.Request(
-        RELEASES_API,
+        GITHUB_API_URL,
         headers={"User-Agent": "Falco-Update", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        data = json.load(response)
-    tag = data.get("tag_name", "")
-    version = tag.lstrip("v")
-    if not VERSION_RE.match(version):
-        raise ValueError(f"unexpected release tag: {tag!r}")
-    return {"tag_name": tag, "version": version,
+        data = newest_release(json.load(response))
+    tag = data["tag_name"]
+    return {"tag_name": tag, "version": tag.lstrip("v"),
             "html_url": data.get("html_url", ""), "body": data.get("body", ""),
             "published_at": data.get("published_at", "")}
 

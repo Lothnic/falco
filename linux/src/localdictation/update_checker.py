@@ -23,8 +23,9 @@ from .extension_helper import EXTENSION_UUID
 
 logger = logging.getLogger(__name__)
 
-# GitHub API endpoint for latest release
-GITHUB_API_URL = "https://api.github.com/repos/Lothnic/falco/releases/latest"
+# The published releases. Not /releases/latest: that one has to stay on the
+# release that 0.3.0 and older can see, which isn't always the newest.
+GITHUB_API_URL = "https://api.github.com/repos/Lothnic/falco/releases?per_page=30"
 
 # GitHub raw content URL for fetching extension metadata from a specific tag
 GITHUB_RAW_URL = "https://raw.githubusercontent.com/Lothnic/falco"
@@ -67,16 +68,29 @@ def get_extension_version() -> Optional[int]:
 def _release_order(version: str) -> Tuple[bool, Tuple[int, ...]]:
     """What sorts *version* among Falco's releases. The numbers went back to
     0.x after 2.7, because Falco isn't stable yet: 2.0 to 2.7 are the older
-    releases, and come before every other number, 0.3.0 included."""
+    releases, and come before every other number, 0.3.0 included. So does 2.8,
+    kept for a tag that brings 0.3.0 and older to a 0.x release: they read only
+    GitHub's latest release, and all of them take 2.8 for a newer one."""
     # Only the number of a part like "0-beta".
     parts = (re.match(r"\d*", part).group() for part in version.lstrip("v").split("."))
     numbers = tuple(int(part or 0) for part in parts)
-    return (not (2, 0) <= numbers[:2] <= (2, 7), numbers)
+    return (not (2, 0) <= numbers[:2] <= (2, 8), numbers)
 
 
 def compare_versions(current: str, latest: str) -> bool:
     """Whether *latest* is a newer Falco release than *current*."""
     return _release_order(latest) > _release_order(current)
+
+
+def newest_release(releases: list) -> dict:
+    """The newest of GitHub's *releases*, leaving out drafts, previews and
+    tags that aren't a plain version number."""
+    published = [release for release in releases
+                 if not release.get("draft") and not release.get("prerelease")
+                 and re.fullmatch(r"v?\d+(\.\d+)*", release.get("tag_name") or "")]
+    if not published:
+        raise ValueError("GitHub lists no Falco release")
+    return max(published, key=lambda release: _release_order(release["tag_name"]))
 
 
 def fetch_extension_version_from_release(tag: str) -> Optional[int]:
@@ -181,7 +195,7 @@ def _fetch_failure_message():
 
 def fetch_latest_release() -> Optional[dict]:
     """
-    Fetch latest release info from GitHub API.
+    Fetch the newest release's info from GitHub API.
 
     Returns:
         dict: Release info with keys:
@@ -204,7 +218,7 @@ def fetch_latest_release() -> Optional[dict]:
         )
 
         with urllib.request.urlopen(request, timeout=10) as response:
-            data = json.loads(response.read().decode("utf-8"))
+            data = newest_release(json.loads(response.read().decode("utf-8")))
 
             # Extract useful info
             result = {

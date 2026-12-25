@@ -1,9 +1,13 @@
+import io
+import json
 import os
 import shutil
 import tarfile
 from types import SimpleNamespace
 
-from localdictation import self_update
+import pytest
+
+from localdictation import self_update, update_checker
 
 
 def test_a_newer_release_is_detected():
@@ -14,7 +18,8 @@ def test_a_newer_release_is_detected():
 
 
 def test_the_numbers_went_back_to_0_x_after_2_7():
-    order = ["2.0.0", "2.6.2", "2.7.0", "2.7.1", "0.2.8", "0.2.10", "0.3.0", "1.0.0", "2.8.0"]
+    order = ["2.0.0", "2.6.2", "2.7.0", "2.7.1", "2.7.2", "2.8.0",
+             "0.2.8", "0.2.10", "0.3.0", "0.3.1", "1.0.0", "2.9.0"]
     for older, newer in zip(order, order[1:], strict=False):
         assert self_update.is_newer(newer, older)
         assert not self_update.is_newer(older, newer)
@@ -28,6 +33,49 @@ def test_check_reports_the_latest_release(monkeypatch):
     assert result["success"] and result["update_available"]
     assert result["latest_version"] == "2.0.1"
     assert result["release"]["html_url"] == "u"
+
+
+def answer(monkeypatch, releases):
+    """GitHub answers a request for the releases with *releases*."""
+    asked = []
+
+    def urlopen(request, timeout):
+        asked.append(request.full_url)
+        return io.BytesIO(json.dumps(releases).encode())
+
+    monkeypatch.setattr(self_update.urllib.request, "urlopen", urlopen)
+    return asked
+
+
+def test_the_newest_release_is_found_whichever_one_github_calls_latest(monkeypatch):
+    asked = answer(monkeypatch, [
+        {"tag_name": "v2.8.0", "html_url": "bridge", "assets": []},
+        {"tag_name": "v0.4.0", "draft": True},
+        {"tag_name": "v0.3.9", "prerelease": True},
+        {"tag_name": "ui-preview"},
+        {"tag_name": "v0.3.2", "html_url": "newest", "body": "notes", "assets": [
+            {"name": "SHA256SUMS.txt", "browser_download_url": "sums"}]},
+        {"tag_name": "v2.7.1"},
+        {"tag_name": "v0.3.10-beta"},
+        {"tag_name": "v0.3.1"},
+    ])
+    found = self_update.latest_release()
+    assert (found["tag_name"], found["version"], found["html_url"]) == ("v0.3.2", "0.3.2", "newest")
+    fetched = update_checker.fetch_latest_release()
+    assert (fetched["tag_name"], fetched["checksums_url"]) == ("v0.3.2", "sums")
+    assert len(asked) == 2 and not any("latest" in url for url in asked)
+    monkeypatch.setattr(self_update, "current_version", lambda: "0.3.1")
+    assert self_update.check()["update_available"]
+    monkeypatch.setattr(self_update, "current_version", lambda: "0.3.2")
+    assert not self_update.check()["update_available"]
+
+
+@pytest.mark.parametrize("releases", [[], [{"tag_name": "v0.4.0", "draft": True}]])
+def test_no_published_release_is_a_failed_check(monkeypatch, releases):
+    answer(monkeypatch, releases)
+    result = self_update.check()
+    assert not result["success"] and "no Falco release" in result["error"]
+    assert update_checker.fetch_latest_release() is None
 
 
 def test_check_reports_a_failed_lookup(monkeypatch):
