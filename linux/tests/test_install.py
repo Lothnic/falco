@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import tarfile
@@ -82,13 +83,16 @@ def test_upgrade_keeps_the_legacy_release_until_the_new_one_succeeds(install_env
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="The public installer requires a normal user")
-@pytest.mark.parametrize(("status", "ref", "archive_path"), [
-    ("200", None, "/archive/refs/tags/v2.0.0.tar.gz"),
-    ("404", None, "/archive/main.tar.gz"),
-    ("403", None, None),
-    ("403", "preview/next", "/archive/preview/next.tar.gz"),
+@pytest.mark.parametrize(("status", "tags", "ref", "archive_path"), [
+    ("200", ["v2.6.2", "v2.7.0"], None, "/archive/refs/tags/v2.7.0.tar.gz"),
+    ("200", ["v2.8.0", "v0.3.9", "v0.3.10", "v0.4.0-beta", "v2.7.2"], None,
+     "/archive/refs/tags/v0.3.10.tar.gz"),
+    ("200", [], None, "/archive/main.tar.gz"),
+    ("404", [], None, None),
+    ("403", [], None, None),
+    ("403", [], "preview/next", "/archive/preview/next.tar.gz"),
 ])
-def test_public_installer_selects_the_release(install_env, tmp_path, status, ref, archive_path):
+def test_public_installer_selects_the_release(install_env, tmp_path, status, tags, ref, archive_path):
     source = tmp_path / "source/linux"
     source.mkdir(parents=True)
     executable(source / "install.sh", "#!/bin/sh\necho 'Selected archive installed'\n")
@@ -107,8 +111,8 @@ while (($#)); do
 done
 printf '%s\n' "$url" >> "$FALCO_TEST_CALLS"
 case "$url" in
-    */releases/latest)
-        printf '{"tag_name":"v2.0.0"}' > "$output"
+    */releases\?*)
+        printf '%s' "$FALCO_TEST_RELEASES" > "$output"
         printf '%s' "$FALCO_TEST_STATUS"
         ;;
     */archive/*) cp "$FALCO_TEST_ARCHIVE" "$output" ;;
@@ -118,17 +122,21 @@ esac
     args = ("--no-deps", "--ref", ref) if ref else ("--no-deps",)
     result = run_installer(WEB_INSTALLER, install_env, *args,
                            FALCO_TEST_STATUS=status, FALCO_TEST_CALLS=str(calls),
+                           FALCO_TEST_RELEASES=json.dumps(
+                               [{"tag_name": "v9.0.0", "draft": True},
+                                {"tag_name": "v9.0.1", "prerelease": True}]
+                               + [{"tag_name": tag} for tag in tags]),
                            FALCO_TEST_ARCHIVE=str(archive))
     requests = calls.read_text().splitlines()
     if ref is None:
-        assert requests[0].endswith("/releases/latest")
+        assert requests[0].endswith("/releases?per_page=30")
     else:
         assert len(requests) == 1
     if archive_path:
         assert result.returncode == 0, result.stderr
         assert requests[-1].endswith(archive_path)
         assert "Selected archive installed" in result.stdout
-        if status == "404":
+        if status == "200" and not tags:
             assert "no published release" in result.stdout
     else:
         assert result.returncode != 0

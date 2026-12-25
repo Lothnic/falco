@@ -220,22 +220,40 @@ and try again."
     fi
 }
 
+# The newest version tag in a list of releases, or nothing. GitHub's "latest"
+# may be an older one, kept there for the updater of Falco 0.3.0 and before.
+# The order is update_checker.py's: 2.0-2.8 come before every other number.
+newest_tag() {
+    /usr/bin/python3 -c '
+import json, re, sys
+
+def order(tag):
+    numbers = tuple(int(part) for part in tag.lstrip("v").split("."))
+    return (not (2, 0) <= numbers[:2] <= (2, 8), numbers)
+
+tags = [release["tag_name"] for release in json.load(sys.stdin)
+        if not release.get("draft") and not release.get("prerelease")
+        and re.fullmatch(r"v?\d+(\.\d+)*", release["tag_name"])]
+print(max(tags, key=order, default=""))'
+}
+
 resolve_ref() {
     [[ -z "$REF" ]] || return 0
-    local status metadata="$TMP_DIR/release.json"
+    local status metadata="$TMP_DIR/releases.json"
     status="$(curl -sSL --proto '=https' --tlsv1.2 --retry 3 --connect-timeout 15 \
-        -o "$metadata" -w '%{http_code}' "https://api.github.com/repos/$REPO/releases/latest")" ||
+        -o "$metadata" -w '%{http_code}' "https://api.github.com/repos/$REPO/releases?per_page=30")" ||
         die "Could not look up the latest Falco release. Use --ref to select a version."
     case "$status" in
         200)
-            REF="$(/usr/bin/python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])' < "$metadata")" ||
+            REF="$(newest_tag < "$metadata")" ||
                 die "Could not read the latest Falco release tag. Use --ref to select a version."
+            if [[ -z "$REF" ]]; then
+                REF="main"
+                say "Falco has no published release yet. Installing the preview from main."
+                return 0
+            fi
             validate_ref
             REF_IS_TAG=1
-            ;;
-        404)
-            REF="main"
-            say "Falco has no published release yet. Installing the preview from main."
             ;;
         *)
             die "Could not look up the latest Falco release (HTTP $status). Use --ref to select a version."
